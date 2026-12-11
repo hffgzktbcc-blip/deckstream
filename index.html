@@ -5474,9 +5474,12 @@ function webdavFolderFor(libItem, plan) {
 
     function copySetupCommand() {
       const cmd = `curl -sSL ${window.location.origin}/daemon/install.sh | bash -s -- ${window.location.origin} ${state.deviceId}`;
-      navigator.clipboard.writeText(cmd).then(() => {
-        showToast('Command copied to clipboard!');
-      });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(cmd)
+          .then(() => showToast('Command copied to clipboard!'))
+          .catch(() => showToast('Command: ' + cmd));
+      }
+      showToast('Command: ' + cmd);
     }
 
     // Why a release can't run from a cloud mount, or '' when it can. File names are lowercase paths.
