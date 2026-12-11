@@ -27,15 +27,41 @@ def safe_target(dest_real, name):
     return out
 
 
-def main():
-    args = sys.argv[1:]
+def usage_exit():
+    for line in (__doc__ or "").splitlines():
+        if line.startswith("Usage:"):
+            print(line, file=sys.stderr)
+            break
+    sys.exit(2)
+
+
+def parse_args(argv):
+    args = list(argv)
     strip = ""
     if "--strip" in args:
+        if args.count("--strip") > 1:
+            usage_exit()
         i = args.index("--strip")
+        if i + 1 >= len(args):
+            usage_exit()
         strip = args[i + 1]
         del args[i:i + 2]
+    if len(args) < 2 or len(args) > 3:
+        usage_exit()
     archive, dest = args[0], args[1]
-    workers = int(args[2]) if len(args) > 2 else 4
+    if not archive or not dest:
+        usage_exit()
+    try:
+        workers = int(args[2]) if len(args) > 2 else 4
+    except ValueError:
+        usage_exit()
+    if workers < 1:
+        usage_exit()
+    return archive, dest, workers, strip
+
+
+def main():
+    archive, dest, workers, strip = parse_args(sys.argv[1:])
     dest_real = os.path.realpath(dest)
     os.makedirs(dest_real, exist_ok=True)
 
