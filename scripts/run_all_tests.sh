@@ -68,6 +68,7 @@ if [ -x decky/node_modules/.bin/tsc ] && command -v pnpm >/dev/null 2>&1; then
 else
     echo "NOTE: decky dependencies not installed; skipped tsc --noEmit here (CI enforces it)"
 fi
+run_test "main_search_retry" node scripts/test_main_search_retry.js
 run_test "app_e2e"          node scripts/test_e2e_app.js
 
 if [ $FAILED -eq 0 ]; then
