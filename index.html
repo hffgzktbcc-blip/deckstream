@@ -3735,6 +3735,7 @@
       if (empty) empty.style.display = 'none';
       if (container) container.innerHTML = '';
 
+      let serverError = false;
       try {
         if (state.storageKey && !(state.libraryItems || []).length) await loadLibrary(true).catch(() => {});
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
@@ -3742,8 +3743,12 @@
         });
         if (seq !== searchSeq) return;
         if (loader) loader.style.display = 'none';
-        if (!res.ok) throw new Error(`Search failed: HTTP ${res.status}`);
+        if (!res.ok) {
+          serverError = true;
+          throw new Error(`Search failed: HTTP ${res.status}`);
+        }
         const list = await res.json();
+        if (seq !== searchSeq) return;
         let results = orderSearchResults(normalizeSearchResults(list));
         if (searchSource === 'directstream') results = results.filter(r => r.source === 'library' && r.streamable);
         rememberSearch(q);
@@ -3759,10 +3764,15 @@
           container.innerHTML = results.map((r, i) => searchGroupHead(results, i) + searchResultCardHtml(r, i)).join('');
         }
       } catch (err) {
+        if (seq !== searchSeq) return;
         if (loader) loader.style.display = 'none';
         if (empty) {
           empty.style.display = 'block';
-          empty.innerHTML = `<span style="color:var(--fault);">${escapeHtml(err.message)}</span>`;
+          const message = serverError
+            ? "The search service answered with an error. Try again."
+            : "Search didn’t work. Check your connection and try again.";
+          empty.innerHTML = `<div role="alert" style="color:var(--fault);">${escapeHtml(message)}</div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="searchGamesOnline()">Retry</button>`;
         }
       }
     }
