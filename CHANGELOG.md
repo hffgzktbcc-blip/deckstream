@@ -16,8 +16,13 @@ Notable changes to DeckStream.
   Decky zip and daemon bundle with checksums as a draft release (`docs/RELEASING.md`).
 
 ### Fixed
+- Settings Copy command displays the installation command when clipboard access fails or is unavailable (#135).
+- Main search now shows accessible, plain-language failure messages and a Retry button (#131).
+- Malformed numeric HTML entities in Steam text no longer make a storefront shelf or game page fail (#111).
 - `scripts/build_decky.sh` stamps files with `touch -t`, so the Decky zip can be rebuilt on macOS as well as Linux
   (#55, #57; patch first posted by @awais-ur-rehman, PR by @bfs2021).
+- The Decky zip's `package.json` declares `repository`, so DeckyHub can match an installed copy to this repo and
+  offer updates for it (#70).
 
 ### Security
 - Push subscriptions must use an https endpoint on a public address; the server refuses to store or send to

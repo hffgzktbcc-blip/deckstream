@@ -64,7 +64,11 @@ function stripHtmlTags(v) {
 }
 
 const decodeHtml = (v) => stripHtmlTags(v)
-  .replace(/&#(x?[0-9a-f]+);/gi, (m, n) => { const c = n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : parseInt(n, 10); return Number.isFinite(c) ? String.fromCodePoint(c) : m; })
+  .replace(/&#(x?[0-9a-f]+);/gi, (_match, n) => {
+    const c = n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : parseInt(n, 10);
+    const valid = Number.isInteger(c) && c > 0 && c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff);
+    return valid ? String.fromCodePoint(c) : '';
+  })
   .replace(/&(amp|lt|gt|quot|apos);/g, (m, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[n])
   .replace(/[<>]/g, '').trim();
 
@@ -397,3 +401,4 @@ module.exports = async (req, res) => {
 };
 
 module.exports._resetCatalogCache = () => { shelfCache = new Map(); coverCache = new Map(); detailsCache = new Map(); featuredCache = { data: null, expires: 0 }; };
+module.exports._decodeHtml = decodeHtml;

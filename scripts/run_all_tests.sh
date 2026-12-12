@@ -24,6 +24,7 @@ echo "Running DeckStream test suite..."
 run_test "manifest"         python3 scripts/make_manifest.py --check
 run_test "version"          python3 scripts/check_version.py
 run_test "links"            python3 scripts/test_check_links.py
+run_test "public_docs"      python3 scripts/test_check_public_docs.py
 run_test "early_launch_calc" python3 scripts/test_early_launch_calc.py
 run_test "replay_rig"        python3 scripts/test_replay_rig.py
 run_test "deck_smoke"        bash scripts/test_deck_smoke.sh
@@ -68,6 +69,8 @@ if [ -x decky/node_modules/.bin/tsc ] && command -v pnpm >/dev/null 2>&1; then
 else
     echo "NOTE: decky dependencies not installed; skipped tsc --noEmit here (CI enforces it)"
 fi
+run_test "main_search_retry" node scripts/test_main_search_retry.js
+run_test "setup_clipboard" node scripts/test_setup_clipboard.js
 run_test "app_e2e"          node scripts/test_e2e_app.js
 
 if [ $FAILED -eq 0 ]; then
