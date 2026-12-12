@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Demand-Curve Launch Gate, Safety Margin Verification (1.5x D(t)), and Replay Planner.
 
-Mathematically proves whether a streamed game's prefetch fill outruns its execution
-demand curve D(t) with a 1.5x safety factor before authorizing early launch.
+Models whether projected prefetch fill stays ahead of the recorded demand curve
+D(t) at the assumed fill rate and margin. It does not establish that a game
+will launch on a device. See docs/LIMITS.md for the limits of the evidence.
 Tracks runtime on-demand reads, promotes cache misses, and enforces a miss budget.
 """
 import argparse
@@ -51,7 +52,7 @@ def evaluate_launch_gate(demand_curve, fill_rate_bytes_per_s, current_fill_bytes
         "min_headroom_bytes": int,
         "max_deficit_bytes": int,
         "required_head_start_bytes": int,
-        "tightest_point": {"t": float, "demanded": int, "required_fill": int} or None
+        "tightest_point": {"t": float, "demanded": int, "target_with_margin": int} or None
       }
     """
     if not demand_curve:
