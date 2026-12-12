@@ -20,7 +20,7 @@ PUBLIC_ROOT_FILES = {
     "ounce-core": {"Cargo.toml"},
     "ounce-hb": {"Cargo.toml"},
     "ounce-runtime": {"Cargo.toml"},
-    "deckstream": {"package.json"},
+    "deckstream": {"package.json", "index.html", "sw.js", "manifest.webmanifest", "vercel.json"},
 }
 DOCS_PREFIXES = ("docs/",)
 DOCS_FILES = {"README.md", "CHANGELOG.md", "CONTRIBUTING.md"}
