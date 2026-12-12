@@ -31,6 +31,22 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
 (async () => {
   process.env.DECKSTREAM_SECRET = 'test-secret';
 
+  // Storefront text: valid entities decode to plain text, while malformed Unicode code points are discarded.
+  const decodeHtml = api('storefront.js')._decodeHtml;
+  for (const [input, expected] of [
+    ['&amp;', '&'],
+    ['&#39;', "'"],
+    ['&#x27;', "'"],
+    ['&lt;b&gt;', 'b'],
+    ['&#x110000;', ''],
+    ['&#9999999999;', ''],
+    ['&#xD800;', ''],
+    ['&#0;', ''],
+    ['plain text', 'plain text'],
+  ]) {
+    assert.strictEqual(decodeHtml(input), expected, input);
+  }
+
   // Relay: refuses until STORAGE_API_URL is set, then only the four contract endpoints.
   delete process.env.STORAGE_API_URL;
   const relay = api('storage.js');
@@ -206,5 +222,5 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
 
   srv.close();
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('[ok] api: storage relay allowlist/503/401, storage server (signed links, Range, traversal, mount), download hosts, search, plan, profile, protondb, status');
+  console.log('[ok] api: storefront text, storage relay allowlist/503/401, storage server (signed links, Range, traversal, mount), download hosts, search, plan, profile, protondb, status');
 })().catch((e) => { console.error(e); process.exit(1); });
