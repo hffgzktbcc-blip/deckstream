@@ -134,7 +134,11 @@ def find_best_executable(game_dir):
                 if any(ign in name_lower for ign in ignore_patterns):
                     continue
                 
-                size = full_path.stat().st_size
+                try:
+                    size = full_path.stat().st_size
+                except OSError:
+                    # Dangling symlink or unreadable file: not a usable executable.
+                    continue
                 # Depth from game_dir
                 rel = full_path.relative_to(p)
                 depth = len(rel.parts)

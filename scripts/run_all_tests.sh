@@ -42,6 +42,7 @@ run_test "saves"            python3 scripts/test_saves.py
 run_test "proton_matcher"   python3 scripts/test_proton_matcher.py
 run_test "deck_mode"        python3 scripts/test_deck_mode.py
 run_test "daemon_parts"     python3 scripts/test_daemon_parts.py
+run_test "ds_steam_executable" python3 scripts/test_ds_steam_executable.py
 run_test "language_fix"     python3 scripts/test_language_fix.py
 run_test "umu_gameid"       python3 scripts/test_umu_gameid.py
 run_test "doctor"           python3 scripts/test_doctor.py

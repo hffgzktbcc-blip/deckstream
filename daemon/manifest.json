@@ -1,6 +1,6 @@
 {
-  "version": "vc45a6e8cc0",
-  "released": 1797068660,
+  "version": "v0f945ddafb",
+  "released": 1797082204,
   "files": {
     "cloud-install.sh": {
       "sha256": "880bf33aa8282596acf8e9e1627f894039d7c723f17446e38d8995b624d2e8ad",
@@ -58,9 +58,9 @@
       "bytes": 15209
     },
     "ds_steam.py": {
-      "sha256": "f4b12bd4f5eea7c6c1e2dcb8a374ad1c11441b037a01138818d70369c4af0a29",
+      "sha256": "5f8379ec5d163b2d12803c826d978ea581f82a60c242a00964eb7a807769f5a8",
       "mode": "644",
-      "bytes": 8929
+      "bytes": 9099
     },
     "ds_stream.py": {
       "sha256": "e061f443e67ccb201bb0b8a9eab203360b03bec59e7aab41d5c571305736a240",

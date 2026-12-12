@@ -16,6 +16,7 @@ Notable changes to DeckStream.
   Decky zip and daemon bundle with checksums as a draft release (`docs/RELEASING.md`).
 
 ### Fixed
+- A dangling `.exe` symlink in a game folder no longer aborts executable discovery; the link is skipped and valid candidates are still ranked (#305).
 - Settings Copy command displays the installation command when clipboard access fails or is unavailable (#135).
 - Main search now shows accessible, plain-language failure messages and a Retry button (#131).
 - Malformed numeric HTML entities in Steam text no longer make a storefront shelf or game page fail (#111).
