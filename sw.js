@@ -1,11 +1,17 @@
 // Service Worker for DeckStream PWA
 // Provides background push notifications for game install/readiness and offline shell caching.
 
-const CACHE_NAME = 'deckstream-shell-v5';
+const CACHE_NAME = 'deckstream-shell-v6';
 const SHELL_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+
+   // PWA icons
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png',
+
   '/fonts/barlow-latin-400-normal.woff2',
   '/fonts/barlow-latin-500-normal.woff2',
   '/fonts/barlow-latin-600-normal.woff2',

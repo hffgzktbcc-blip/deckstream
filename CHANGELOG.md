@@ -4,6 +4,8 @@ Notable changes to DeckStream.
 
 ## Unreleased
 
+## 1.1.0
+
 ### Added
 - Homebrew `.nro`/`.NRO` dispatch in `daemon/game-launcher.sh` before Proton/umu checks (external `ounce-runtime run "$EXE" --present=gpu` by default, or `ounce-hb run --json "$EXE"` when `DECKSTREAM_NRO_RUNNER=hb`, with per-game `--sdmc` mapping), `ounce-hb doctor --json` probing in `daemon/doctor.py`, `ounce.run.v1` (`stop_kind`, `exit_code`, fault details) surfacing in `daemon/launch_report.py`, and stub-binary tests (`scripts/test_nro_launch.py`).
 - Clean-Linux launch rig (`scripts/test_launch_rig.sh`, run in CI, scenarios `basic`, `conditions`, `gfx` and `proton`): the real runner and launcher end to end against a local WebDAV server, FUSE mount and probe exes built from this repo's source, under Wine and Xvfb, with an emulated SD card, slow link, controller entry a Direct3D 11 read-back, and a real GE-Proton10-34 run with DXVK on software Vulkan. `scripts/rig_real_game.sh` runs the same path for a game you own on your own machine and writes a report.
@@ -16,6 +18,7 @@ Notable changes to DeckStream.
   Decky zip and daemon bundle with checksums as a draft release (`docs/RELEASING.md`).
 
 ### Fixed
+- A dangling `.exe` symlink in a game folder no longer aborts executable discovery; the link is skipped and valid candidates are still ranked (#305).
 - Settings Copy command displays the installation command when clipboard access fails or is unavailable (#135).
 - Main search now shows accessible, plain-language failure messages and a Retry button (#131).
 - Malformed numeric HTML entities in Steam text no longer make a storefront shelf or game page fail (#111).

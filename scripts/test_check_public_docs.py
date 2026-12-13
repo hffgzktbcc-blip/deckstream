@@ -91,6 +91,30 @@ class PublicDocsCheck(unittest.TestCase):
             result = run_check(repo, base, head)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_phone_companion_file_without_docs_fails(self):
+        tmp, repo, base, head = make_repo({"index.html": "<html></html>\n"})
+        with tmp:
+            result = run_check(repo, base, head)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Public source changed without", result.stdout)
+
+    def test_phone_companion_file_with_docs_none_passes(self):
+        tmp, repo, base, head = make_repo({"sw.js": "// worker\n"})
+        with tmp:
+            result = run_check(
+                repo, base, head,
+                body="Docs: none — no user-visible change, cache name only",
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_phone_companion_file_with_readme_passes(self):
+        tmp, repo, base, head = make_repo(
+            {"manifest.webmanifest": "{}\n", "README.md": "- phone app\n"}
+        )
+        with tmp:
+            result = run_check(repo, base, head)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
