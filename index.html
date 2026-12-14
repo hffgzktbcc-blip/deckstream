@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>DeckStream • Handheld Game Streamer</title>
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+  <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0e141b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3735,6 +3738,7 @@
       if (empty) empty.style.display = 'none';
       if (container) container.innerHTML = '';
 
+      let serverError = false;
       try {
         if (state.storageKey && !(state.libraryItems || []).length) await loadLibrary(true).catch(() => {});
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
@@ -3742,8 +3746,12 @@
         });
         if (seq !== searchSeq) return;
         if (loader) loader.style.display = 'none';
-        if (!res.ok) throw new Error(`Search failed: HTTP ${res.status}`);
+        if (!res.ok) {
+          serverError = true;
+          throw new Error(`Search failed: HTTP ${res.status}`);
+        }
         const list = await res.json();
+        if (seq !== searchSeq) return;
         let results = orderSearchResults(normalizeSearchResults(list));
         if (searchSource === 'directstream') results = results.filter(r => r.source === 'library' && r.streamable);
         rememberSearch(q);
@@ -3759,10 +3767,15 @@
           container.innerHTML = results.map((r, i) => searchGroupHead(results, i) + searchResultCardHtml(r, i)).join('');
         }
       } catch (err) {
+        if (seq !== searchSeq) return;
         if (loader) loader.style.display = 'none';
         if (empty) {
           empty.style.display = 'block';
-          empty.innerHTML = `<span style="color:var(--fault);">${escapeHtml(err.message)}</span>`;
+          const message = serverError
+            ? "The search service answered with an error. Try again."
+            : "Search didn’t work. Check your connection and try again.";
+          empty.innerHTML = `<div role="alert" style="color:var(--fault);">${escapeHtml(message)}</div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="searchGamesOnline()">Retry</button>`;
         }
       }
     }
@@ -5464,9 +5477,12 @@ function webdavFolderFor(libItem, plan) {
 
     function copySetupCommand() {
       const cmd = `curl -sSL ${window.location.origin}/daemon/install.sh | bash -s -- ${window.location.origin} ${state.deviceId}`;
-      navigator.clipboard.writeText(cmd).then(() => {
-        showToast('Command copied to clipboard!');
-      });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(cmd)
+          .then(() => showToast('Command copied to clipboard!'))
+          .catch(() => showToast('Command: ' + cmd));
+      }
+      showToast('Command: ' + cmd);
     }
 
     // Why a release can't run from a cloud mount, or '' when it can. File names are lowercase paths.

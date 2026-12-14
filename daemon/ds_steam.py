@@ -134,7 +134,11 @@ def find_best_executable(game_dir):
                 if any(ign in name_lower for ign in ignore_patterns):
                     continue
                 
-                size = full_path.stat().st_size
+                try:
+                    size = full_path.stat().st_size
+                except OSError:
+                    # Dangling symlink or unreadable file: not a usable executable.
+                    continue
                 # Depth from game_dir
                 rel = full_path.relative_to(p)
                 depth = len(rel.parts)
@@ -232,5 +236,5 @@ def make_game_launcher(game_name, exe_path):
     with open(script, "w") as f:
         f.write("#!/usr/bin/env bash\n")
         f.write(f"exec bash {q(helper)} {q(exe_path)} {q(prefix_dir_for(exe_path, slug))} {q(slug)} {q(game_name)}\n")
-    os.chmod(script, 0o755)
+    os.chmod(script, 0o700)
     return str(script)

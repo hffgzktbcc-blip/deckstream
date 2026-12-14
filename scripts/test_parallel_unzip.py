@@ -66,4 +66,23 @@ assert got == ["game/bin", "game/data.pak", "start.sh"], got
 assert os.access(os.path.join(gdest, "start.sh"), os.X_OK)
 assert not (os.stat(os.path.join(gdest, "game/bin")).st_mode & stat.S_ISUID), "setuid bit must not be kept"
 print("[✓] GOG .sh payload: only data/noarch/ extracted, exec bit kept, setuid dropped")
+
+# Bad CLI arguments must print the usage line to stderr and exit with status 2 (never a traceback).
+bad_cases = [
+    [],
+    [z],
+    [z, dest, "--strip"],
+    [z, "--strip", "data/noarch/"],
+    [z, dest, "abc"],
+    [z, dest, "0"],
+    [z, dest, "-2"],
+    [z, dest, "4", "extra"],
+    [z, dest, "--strip", "a/", "--strip", "b/"],
+]
+for argv in bad_cases:
+    r = subprocess.run([sys.executable, "-I", str(TOOL), *argv], capture_output=True, text=True)
+    assert r.returncode == 2, (argv, r.returncode, r.stdout, r.stderr)
+    assert "Usage: parallel_unzip.py ARCHIVE DEST_DIR [WORKERS] [--strip PREFIX]" in r.stderr, (argv, r.stderr)
+    assert "Traceback" not in r.stdout and "Traceback" not in r.stderr, (argv, r.stdout, r.stderr)
+print("[✓] missing or invalid CLI arguments print usage to stderr and exit 2 without a traceback")
 print("\n🎉 PARALLEL UNZIP TESTS PASSED")

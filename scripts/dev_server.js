@@ -19,6 +19,12 @@ const STATIC = new Map([
   ['/index.html', 'index.html'],
   ['/sw.js', 'sw.js'],
   ['/manifest.webmanifest', 'manifest.webmanifest'],
+
+  // PWA icons
+  ['/icons/icon-192.png', 'icons/icon-192.png'],
+  ['/icons/icon-512.png', 'icons/icon-512.png'],
+  ['/icons/apple-touch-icon.png', 'icons/apple-touch-icon.png'],
+
   ['/fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-400-normal.woff2'],
   ['/fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-500-normal.woff2'],
   ['/fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-600-normal.woff2'],

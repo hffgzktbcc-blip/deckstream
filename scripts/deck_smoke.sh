@@ -15,10 +15,12 @@
 #   * refuses on a discharging battery below 30% and when the card has under 40 GB free
 #   * it stops ONLY the process it launched (TERM, never KILL) and never deletes anything on the Deck except its own lock
 #   * no secrets: it uses your existing SSH key; nothing is read from or written to credentials
-# UNVERIFIED ON A REAL DECK from this revision: the launch line
+# THE LAUNCH LINE
 #   steam -ifrunning steam://rungameid/<(appid<<32)|0x02000000>
-# is the standard way to start a non-Steam shortcut, but nobody has run it over SSH in Gaming Mode yet. The first real run must be
-# done by whoever holds the Deck slot, with --minutes 2; if it fails ("no launch telemetry"), fix only the launch line.
+# is the standard way to start a non-Steam shortcut. The predecessor runtime used it over SSH on a real Deck (13 Oct 2026,
+# warm Baldur's Gate 3; 18 Oct 2026, Cyberpunk 2077 launched by the predecessor deck_smoke). It has NOT been run on a real
+# Deck from deckstream's current revision, so the first current-build run still belongs to whoever holds the Deck slot, with
+# --minutes 2; if it fails ("no launch telemetry"), fix only the launch line.
 # Env: DECK_HOST (deck@<deck-host>), DECK_KEY (~/.ssh/id_ed25519), DECK_SSH (ssh; tests point it at a fake)
 # Exit codes: 0 ok, 1 the run failed (game never launched / did not wind down), 2 refused by a safety check, 64 usage.
 set -u
@@ -200,7 +202,7 @@ if [ -n "$GAME_PID" ]; then
     dk "[ \"\$(ps -p $GAME_PID -o comm=)\" = '$PNAME' ] && kill -TERM $GAME_PID && echo TERM-sent-to-$GAME_PID"
 fi
 wound=0
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
     sleep 5
     left="$(dk 'echo $(ls /home/deck/.local/share/deckstream/sessions 2>/dev/null | wc -l)/$(ps -eo comm | grep -c "^umu.exe$")' 2>/dev/null)"
     [ "$left" = "0/0" ] && { wound=1; break; }

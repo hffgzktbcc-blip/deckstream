@@ -5,12 +5,30 @@ Notable changes to DeckStream.
 ## Unreleased
 
 ### Added
+- `scripts/deck_ab.sh`, to compare cold starts of one game with different settings ([docs/AB_COLD_START.md](docs/AB_COLD_START.md)), and a launch-timing method ([docs/TIMING_A_LAUNCH.md](docs/TIMING_A_LAUNCH.md)). Ported from the predecessor runtime; the script is tested against a fake Deck home only, not on a Deck.
+
+## 1.1.0
+
+### Added
+- Homebrew `.nro`/`.NRO` dispatch in `daemon/game-launcher.sh` before Proton/umu checks (external `ounce-runtime run "$EXE" --present=gpu` by default, or `ounce-hb run --json "$EXE"` when `DECKSTREAM_NRO_RUNNER=hb`, with per-game `--sdmc` mapping), `ounce-hb doctor --json` probing in `daemon/doctor.py`, `ounce.run.v1` (`stop_kind`, `exit_code`, fault details) surfacing in `daemon/launch_report.py`, and stub-binary tests (`scripts/test_nro_launch.py`).
+- Clean-Linux launch rig (`scripts/test_launch_rig.sh`, run in CI, scenarios `basic`, `conditions`, `gfx` and `proton`): the real runner and launcher end to end against a local WebDAV server, FUSE mount and probe exes built from this repo's source, under Wine and Xvfb, with an emulated SD card, slow link, controller entry a Direct3D 11 read-back, and a real GE-Proton10-34 run with DXVK on software Vulkan. `scripts/rig_real_game.sh` runs the same path for a game you own on your own machine and writes a report.
+- `decky-zip` workflow: rebuilds and pushes `decky/DeckStream.zip` on Dependabot PRs that touch `decky/`, so those bumps no longer fail CI on a stale zip (#56).
 - Project foundations: vision, limits, roadmap and milestones (`docs/`), agent working rules (`AGENTS.md`, `CLAUDE.md`,
   `GEMINI.md`, Copilot instructions) with a git-based handoff tool (`scripts/handoff.sh`), code of conduct, CODEOWNERS,
   issue forms, Dependabot and a first-PR welcome.
 - CodeQL scanning, a fuller `SECURITY.md`, line coverage reporting in CI (`scripts/coverage.sh`), push notification
   tests (`scripts/test_push.js`), a version check (`scripts/check_version.py`) and a release workflow that builds the
   Decky zip and daemon bundle with checksums as a draft release (`docs/RELEASING.md`).
+
+### Fixed
+- A dangling `.exe` symlink in a game folder no longer aborts executable discovery; the link is skipped and valid candidates are still ranked (#305).
+- Settings Copy command displays the installation command when clipboard access fails or is unavailable (#135).
+- Main search now shows accessible, plain-language failure messages and a Retry button (#131).
+- Malformed numeric HTML entities in Steam text no longer make a storefront shelf or game page fail (#111).
+- `scripts/build_decky.sh` stamps files with `touch -t`, so the Decky zip can be rebuilt on macOS as well as Linux
+  (#55, #57; patch first posted by @awais-ur-rehman, PR by @bfs2021).
+- The Decky zip's `package.json` declares `repository`, so DeckyHub can match an installed copy to this repo and
+  offer updates for it (#70).
 
 ### Security
 - Push subscriptions must use an https endpoint on a public address; the server refuses to store or send to

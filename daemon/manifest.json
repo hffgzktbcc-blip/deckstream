@@ -1,6 +1,6 @@
 {
-  "version": "vf005525a26",
-  "released": 1794320343,
+  "version": "v0f945ddafb",
+  "released": 1797082204,
   "files": {
     "cloud-install.sh": {
       "sha256": "880bf33aa8282596acf8e9e1627f894039d7c723f17446e38d8995b624d2e8ad",
@@ -13,19 +13,19 @@
       "bytes": 3950
     },
     "deckstream-daemon.py": {
-      "sha256": "47067dc216500b8659558e1b05999267f754aedb274636333c424ed98553e41c",
+      "sha256": "c1fecad042e6c55429ea15cb2396be7812c8b43f7a5b9095da4f0487d8aeea00",
       "mode": "755",
       "bytes": 27031
     },
     "demand_gate.py": {
-      "sha256": "b0f8119166ecef7e0272a502417da86b566628c757553b12030c77ec739907fa",
+      "sha256": "47902e11fa38a4f1995ec71795c7fe2221144c25bac99ecb2bb89512d871d0b7",
       "mode": "755",
-      "bytes": 8035
+      "bytes": 8111
     },
     "doctor.py": {
-      "sha256": "244a402302d17ee17a8351ea3a4bc2fcb0f35208b97fb96c52ba81f0bd155cbe",
+      "sha256": "0a51432b27170f06b08c8f4caa16d95ca487d1705b10124fbb02af0640cddbf4",
       "mode": "755",
-      "bytes": 22421
+      "bytes": 24579
     },
     "ds_cache.py": {
       "sha256": "0a3100292228be6c17df71e0380659c7979b668383492e174daf0a4ded36e78a",
@@ -38,9 +38,9 @@
       "bytes": 8163
     },
     "ds_install.py": {
-      "sha256": "a967fb87e8035b872a2ab6bf4ab3bad135832a5534e6b796d8ee798ff06edf31",
+      "sha256": "a5cbfa182801c72242d8a1994afa9cc1dcde7485b7d8ea172b15760535f8e2e0",
       "mode": "644",
-      "bytes": 21364
+      "bytes": 21484
     },
     "ds_janitor.py": {
       "sha256": "1a2f90c2ebe860d1a03f3d4c5e3006119bf9bc4967909801fb0399113c442921",
@@ -58,9 +58,9 @@
       "bytes": 15209
     },
     "ds_steam.py": {
-      "sha256": "769d3f27dd0ee4751f08023694663f689f028af75bdd7ecd7e1a79ef5e7b4f32",
+      "sha256": "5f8379ec5d163b2d12803c826d978ea581f82a60c242a00964eb7a807769f5a8",
       "mode": "644",
-      "bytes": 8929
+      "bytes": 9099
     },
     "ds_stream.py": {
       "sha256": "e061f443e67ccb201bb0b8a9eab203360b03bec59e7aab41d5c571305736a240",
@@ -73,14 +73,14 @@
       "bytes": 10630
     },
     "focus_game.sh": {
-      "sha256": "5cd9d6d397fde2613f59f91fd272b06e9dd6f5b1be755a9eda1f4b3211af6c2a",
+      "sha256": "e4af1f93f7449f8b758c8acd8fe46d9c74a8a6908a9e456ae7b688974090b7df",
       "mode": "755",
       "bytes": 2703
     },
     "game-launcher.sh": {
-      "sha256": "88c0403f1a046aa75b9840840258577ce656b8336530eb80c2d631b33329482d",
+      "sha256": "e4477db61ccdfcce69a7d20c997b83c47f516859dea9e16cbf43e1a3b597817d",
       "mode": "755",
-      "bytes": 9801
+      "bytes": 16291
     },
     "hedge_proxy.py": {
       "sha256": "8eaf6768a00ceb51857c3ab205f52d2d7131f9667bb4609493c1139092d4afd5",
@@ -88,9 +88,9 @@
       "bytes": 13628
     },
     "install.sh": {
-      "sha256": "5f4e56a4a538e5038621017636c2b01fbd0201ffe202ed2504f29f00f0a465c2",
+      "sha256": "f3242cb78cc4e229d135ec472537f52441ce796b6635c8d716efc781f43213cc",
       "mode": "755",
-      "bytes": 20961
+      "bytes": 21042
     },
     "language_fix.py": {
       "sha256": "3be9e1da47d66d90d4c1c956bd5bd209097844b4ac03e7ff6a208700374f8336",
@@ -98,9 +98,9 @@
       "bytes": 4434
     },
     "launch_report.py": {
-      "sha256": "cebeb485e83439d4593c087078e6d1a576a6e8befbd3f81724ffc5598cd627d4",
+      "sha256": "148c0e71c9de92cec0bfe38e0205fbfa9e494357373d5c80e1067cd7d9672bf0",
       "mode": "755",
-      "bytes": 5652
+      "bytes": 15578
     },
     "parallel_download.py": {
       "sha256": "50cc4862cdcd49741887cdb2a914377fdcf2052ce431445d0b70a20e3bfabfff",
@@ -108,9 +108,9 @@
       "bytes": 7457
     },
     "parallel_unzip.py": {
-      "sha256": "60501f0b936f194cc9feaff5426188bcc2448073e18966535b3f35e08ebb9568",
+      "sha256": "08955893a6574dfa2d08201dea784df3860ed172a5a159761e7ae32c9dae2a34",
       "mode": "755",
-      "bytes": 4761
+      "bytes": 5394
     },
     "proton_matcher.py": {
       "sha256": "7cbdbc16682970b18871453fa0d5d7807e4276fc331dbe93a880d762571e712c",
@@ -133,14 +133,14 @@
       "bytes": 70983
     },
     "stream-runner.sh": {
-      "sha256": "d4c50fbb47093c7a8f9088c8fab91e821ac0efb1b52a349f0d25fc630903646d",
+      "sha256": "adc9e1165c036f1a6a3b5bac76e14fa110cfc280949bfb025d57f2a3a777f072",
       "mode": "755",
-      "bytes": 54107
+      "bytes": 54231
     },
     "suspend-resume-hook.sh": {
-      "sha256": "08ee629a984c437346472f8921170c396fd0843a1f2ddcfc93e3bc064f890406",
+      "sha256": "763e5b041c36d140eaa49662a7bb3c386eb1d5237ee2fbd80cb95da075a8c6b1",
       "mode": "755",
-      "bytes": 4800
+      "bytes": 4808
     },
     "umu-test.sh": {
       "sha256": "10a752e2d6395511e5519d41208eeace49df55a84c26ff997d425b4242896757",
