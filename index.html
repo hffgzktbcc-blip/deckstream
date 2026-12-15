@@ -1856,7 +1856,7 @@
     // State
     const state = {
       deviceId: localStorage.getItem('deck_device_id') || 'deck-main',
-      storageKey: localStorage.getItem('storage_api_key') || (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'mock-storage-key' : ''),
+      storageKey: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'mock-storage-key' : ''),
       steamGridKey: localStorage.getItem('steamgriddb_key') || '',
       notifyTopic: localStorage.getItem('deck_notify_topic') || 'deckstream-deck-main',
       appPin: localStorage.getItem('deck_app_pin') || '',
@@ -1871,11 +1871,15 @@
       libraryItems: [],
       libraryFilter: 'all',
       currentSearchResults: [],
-      queueSecret: localStorage.getItem('deck_queue_secret') || (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'test-secret-123' : ''),
+      queueSecret: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'test-secret-123' : ''),
       geminiKey: localStorage.getItem('deck_gemini_key') || '',
       currentTab: 'discover',
       artworkCache: (() => { try { return JSON.parse(localStorage.getItem('deck_art_cache') || '{}'); } catch (e) { return {}; } })()
     };
+
+    // The storage key and queue password are credentials: keep them in memory for this page
+    // session only, and remove any clear-text copy an older version saved in browser storage.
+    try { localStorage.removeItem('storage_api_key'); localStorage.removeItem('deck_queue_secret'); } catch (_) {}
 
     // Attach the queue password to every same-origin /api/ call
     (function () {
@@ -5438,12 +5442,13 @@ function webdavFolderFor(libItem, plan) {
       state.appPin = (document.getElementById('cfgAppPin')?.value || '').trim();
       state.geminiKey = (document.getElementById('cfgGeminiKey')?.value || '').trim();
 
+      // Storage key and queue password stay in memory only; removeItem clears copies older versions saved.
       localStorage.setItem('deck_device_id', state.deviceId);
-      localStorage.setItem('storage_api_key', state.storageKey);
+      localStorage.removeItem('storage_api_key');
       localStorage.setItem('steamgriddb_key', state.steamGridKey);
       localStorage.setItem('deck_notify_topic', state.notifyTopic);
       localStorage.setItem('deck_app_pin', state.appPin);
-      localStorage.setItem('deck_queue_secret', state.queueSecret);
+      localStorage.removeItem('deck_queue_secret');
       localStorage.setItem('deck_gemini_key', state.geminiKey);
 
       initSettings();

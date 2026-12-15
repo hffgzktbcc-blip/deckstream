@@ -107,10 +107,12 @@ try { ({ chromium } = require('playwright')); } catch (_) {
     await page.evaluate(() => streamWhenReady(state.libraryItems.find(t => t.name === 'Hollow Knight').id));
     await page.waitForTimeout(800);
 
-    // Settings save keeps the storage key.
+    // Settings save keeps the storage key and queue password in memory only:
+    // neither credential is written to browser storage in clear text.
     await page.evaluate(() => switchTab('settings'));
     await page.evaluate(() => saveSettings({ quiet: true }));
-    assert.strictEqual(await page.evaluate(() => localStorage.getItem('storage_api_key')), 'mock-storage-key');
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('storage_api_key')), null);
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('deck_queue_secret')), null);
 
     await page.evaluate(() => switchTab('queue'));
     await page.waitForTimeout(500);

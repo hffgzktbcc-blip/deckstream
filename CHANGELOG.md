@@ -7,6 +7,9 @@ Notable changes to DeckStream.
 ### Added
 - `scripts/deck_ab.sh`, to compare cold starts of one game with different settings ([docs/AB_COLD_START.md](docs/AB_COLD_START.md)), and a launch-timing method ([docs/TIMING_A_LAUNCH.md](docs/TIMING_A_LAUNCH.md)). Ported from the predecessor runtime; the script is tested against a fake Deck home only, not on a Deck.
 
+### Security
+- The storage key and queue password are no longer saved in browser storage in clear text. The app keeps them only in memory for the current page session (enter them again after reopening the app) and removes clear-text copies saved by older versions on load and on save.
+
 ## 1.1.0
 
 ### Added
