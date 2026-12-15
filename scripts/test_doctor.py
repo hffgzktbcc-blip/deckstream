@@ -1,5 +1,5 @@
 """doctor.py with the outside world faked: one healthy Deck, then each thing it should catch."""
-import hashlib, importlib, io, json, os, sys, tempfile
+import hashlib, importlib, io, json, os, secrets, sys, tempfile
 from contextlib import redirect_stdout
 from email.utils import formatdate
 from pathlib import Path
@@ -10,7 +10,7 @@ home = Path(tempfile.mkdtemp()); os.environ["HOME"] = str(home)
 sys.path.insert(0, str(ROOT / "daemon"))
 doctor = importlib.import_module("doctor")
 CONF = home / ".config/deckstream"; DATA = home / ".local/share/deckstream"
-SECRET, KEY = "queue-secret-123456", "storage-key-abcdef789"
+SECRET, KEY = secrets.token_hex(16), secrets.token_hex(16)
 STORAGE_CONF = f"STORAGE_KEY={KEY}\nSTORAGE_WEBDAV_URL=http://nas.lan:8781\nSTORAGE_WEBDAV_USER=deckstream\n"
 
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -18,7 +18,8 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 def setup(files_ok=True):
     CONF.mkdir(parents=True, exist_ok=True); DATA.mkdir(parents=True, exist_ok=True)
     (CONF / "daemon_config.json").write_text(json.dumps({"server_url": "https://deckstream.example", "device_id": "deck-main", "queue_secret": SECRET}))
-    (CONF / "storage.conf").write_text(STORAGE_CONF)
+    (CONF / "daemon_config.json").chmod(0o600)
+    (CONF / "storage.conf").write_text(STORAGE_CONF); (CONF / "storage.conf").chmod(0o600)
     files = {"deckstream-daemon.py": b"print(1)\n", "saves.py": b"print(2)\n"}
     for n, b in files.items(): (CONF / n).write_bytes(b)
     (CONF / "manifest.json").write_text(json.dumps({"version": "v1", "files": {n: {"sha256": sha(b)} for n, b in files.items()}}))
