@@ -9,7 +9,7 @@
 | Node 22, no Steam Deck | Run `npm start` and explore the mock-library companion at http://127.0.0.1:8765 | [Discussions](https://github.com/hffgzktbcc-blip/deckstream/discussions) |
 | Steam Deck and NAS/WebDAV | Follow the [real-device checklist](DEVICE_TEST_REPORT.md), using the exact same source revision on the site and daemon | [Device tester call #9](https://github.com/hffgzktbcc-blip/deckstream/issues/9) |
 | Own a NAS/WebDAV setup | Document your provider's setup, with secrets removed | [NAS guide #10](https://github.com/hffgzktbcc-blip/deckstream/issues/10) |
-| Python or JavaScript | Pick a small unit-test task such as [#25](https://github.com/hffgzktbcc-blip/deckstream/issues/25) or [#22](https://github.com/hffgzktbcc-blip/deckstream/issues/22) | Focused PR |
+| Python or JavaScript | Pick a small unit-test task from the [good first issues](https://github.com/hffgzktbcc-blip/deckstream/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) | Focused PR |
 
 ## What to observe on a real Deck
 
