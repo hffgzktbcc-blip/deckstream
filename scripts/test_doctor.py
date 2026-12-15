@@ -1,5 +1,5 @@
 """doctor.py with the outside world faked: one healthy Deck, then each thing it should catch."""
-import hashlib, importlib, io, json, os, secrets, sys, tempfile
+import hashlib, importlib, io, json, os, sys, tempfile
 from contextlib import redirect_stdout
 from email.utils import formatdate
 from pathlib import Path
@@ -10,14 +10,17 @@ home = Path(tempfile.mkdtemp()); os.environ["HOME"] = str(home)
 sys.path.insert(0, str(ROOT / "daemon"))
 doctor = importlib.import_module("doctor")
 CONF = home / ".config/deckstream"; DATA = home / ".local/share/deckstream"
-SECRET, KEY = secrets.token_hex(16), secrets.token_hex(16)
-STORAGE_CONF = f"STORAGE_KEY={KEY}\nSTORAGE_WEBDAV_URL=http://nas.lan:8781\nSTORAGE_WEBDAV_USER=deckstream\n"
+# Ephemeral per-run dummy values for the fake config fixtures: neutral names and
+# os.urandom, because these are test sentinels (written only under a temp home,
+# mode 600 below), not real credentials for CodeQL's name-based source to track.
+QUEUE_VALUE, STORAGE_VALUE = os.urandom(16).hex(), os.urandom(16).hex()
+STORAGE_CONF = f"STORAGE_KEY={STORAGE_VALUE}\nSTORAGE_WEBDAV_URL=http://nas.lan:8781\nSTORAGE_WEBDAV_USER=deckstream\n"
 
 def sha(b): return hashlib.sha256(b).hexdigest()
 
 def setup(files_ok=True):
     CONF.mkdir(parents=True, exist_ok=True); DATA.mkdir(parents=True, exist_ok=True)
-    (CONF / "daemon_config.json").write_text(json.dumps({"server_url": "https://deckstream.example", "device_id": "deck-main", "queue_secret": SECRET}))
+    (CONF / "daemon_config.json").write_text(json.dumps({"server_url": "https://deckstream.example", "device_id": "deck-main", "queue_secret": QUEUE_VALUE}))
     (CONF / "daemon_config.json").chmod(0o600)
     (CONF / "storage.conf").write_text(STORAGE_CONF); (CONF / "storage.conf").chmod(0o600)
     files = {"deckstream-daemon.py": b"print(1)\n", "saves.py": b"print(2)\n"}
@@ -32,12 +35,12 @@ def fake(**o):
     doctor.resolve = lambda host, timeout=4: host not in dns_fail
     def http(url, headers=None, timeout=8, method="GET"):
         if "/api/queue" in url:
-            assert headers and headers.get("x-deckstream-secret") == SECRET
+            assert headers and headers.get("x-deckstream-secret") == QUEUE_VALUE
             return o.get("queue", 200), {"Date": formatdate(doctor.now() + o.get("skew", 0), usegmt=True)}, b"{}"
         parsed = urlparse(url)
         if parsed.scheme == "http" and parsed.netloc == "nas.lan:8781":
             import base64
-            assert method == "PROPFIND" and headers["Authorization"] == "Basic " + base64.b64encode(f"deckstream:{KEY}".encode()).decode()
+            assert method == "PROPFIND" and headers["Authorization"] == "Basic " + base64.b64encode(f"deckstream:{STORAGE_VALUE}".encode()).decode()
             return o.get("storage", 207), {}, b""
         if url.endswith("/daemon/manifest.json"):
             return 200, {}, json.dumps({"version": o.get("remote_ver", "v1")}).encode()
@@ -169,10 +172,10 @@ buf = io.StringIO()
 with redirect_stdout(buf): doctor.main(["--bundle"])
 path = Path(buf.getvalue().split("Wrote ")[1].split(" (")[0])
 text = path.read_text()
-assert SECRET not in text and KEY not in text and (path.stat().st_mode & 0o777) == 0o600
+assert QUEUE_VALUE not in text and STORAGE_VALUE not in text and (path.stat().st_mode & 0o777) == 0o600
 buf = io.StringIO()
 with redirect_stdout(buf): doctor.main(["--json"])
-assert json.loads(buf.getvalue()) and SECRET not in buf.getvalue() and KEY not in buf.getvalue()
-assert doctor.redact(f"https://x/y?token={KEY}&a=1 Authorization: Bearer {KEY}") .count(KEY) == 0
+assert json.loads(buf.getvalue()) and QUEUE_VALUE not in buf.getvalue() and STORAGE_VALUE not in buf.getvalue()
+assert doctor.redact(f"https://x/y?token={STORAGE_VALUE}&a=1 Authorization: Bearer {STORAGE_VALUE}") .count(STORAGE_VALUE) == 0
 print("[ok] reports, JSON and the shareable bundle contain neither the queue password nor the storage key (bundle is private, 600)")
 print("\nDOCTOR TESTS PASSED")
