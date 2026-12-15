@@ -7,6 +7,7 @@
   <img alt="Steam Deck" src="https://img.shields.io/badge/Steam%20Deck-SteamOS%203.5+-5ab0ff?labelColor=1c2027">
   <img alt="Storage" src="https://img.shields.io/badge/Storage-WebDAV-3fd6a4?labelColor=1c2027">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-blue?labelColor=1c2027">
+  <a href="https://github.com/hffgzktbcc-blip/deckstream/releases"><img alt="downloads" src="https://img.shields.io/github/downloads/hffgzktbcc-blip/deckstream/total"></a>
 </p>
 
 **DeckStream aims to let Steam Deck owners launch PC games they already own from their NAS or WebDAV storage without copying the whole game first.** The local launch path has automated checks, but a clean independent Steam Deck launch still needs to be reported.
