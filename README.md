@@ -204,3 +204,5 @@ DeckStream manages games you own on storage you control.
 ## License
 
 [MIT](LICENSE).
+
+<!-- policy check -->
