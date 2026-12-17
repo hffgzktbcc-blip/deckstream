@@ -10,6 +10,9 @@ Notable changes to DeckStream.
 ### Security
 - The storage key and queue password are no longer saved in browser storage in clear text. The app keeps them only in memory for the current page session (enter them again after reopening the app) and removes clear-text copies saved by older versions on load and on save.
 
+### Fixed
+- A missing or invalid `poll_interval_sec` now logs a warning and the daemon keeps polling with a 10-second base interval (#142).
+
 ## 1.1.0
 
 ### Added

@@ -51,6 +51,10 @@ The checks run in this order.
 | ❌ Server address | `server_url` is empty or is not `https://` (plain `http://` is only accepted for `127.0.0.1` / `localhost`). | Re-run the installer and give your own https DeckStream address. |
 | ❌ Queue password saved: `no` | `queue_secret` is empty. | Re-run the installer and enter the queue password. |
 
+If the daemon logs `Invalid poll_interval_sec` at startup, set `"poll_interval_sec": 10` in that file
+and restart the daemon. A missing or invalid setting uses 10 seconds. The daemon accepts whole
+seconds as a number or a string such as `"15"` and limits the base interval to 3 through 86,400 seconds.
+
 ## DNS (`check_dns`)
 
 **Looks at:** whether these names can be looked up: the host in `server_url`, the host in

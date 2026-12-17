@@ -56,7 +56,7 @@ def run_daemon():
     cfg = load_config()
     server_url = cfg["server_url"].rstrip("/")
     device_id = cfg["device_id"]
-    poll_sec = max(3, int(cfg.get("poll_interval_sec", 10)))
+    poll_sec = cfg["poll_interval_sec"]
     ds_core.QUEUE_SECRET = cfg.get("queue_secret", "")
     ds_core.SERVER_URL = server_url
     ds_core.DEVICE_ID = device_id

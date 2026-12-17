@@ -2,7 +2,8 @@
 """The daemon is deckstream-daemon.py plus its ds_*.py parts. Checks that every part ships, that the Decky panel's
 way of loading the daemon still finds every name on it, that a second load with another $HOME gets fresh parts
 (the panel reloads the daemon after a self-update), and that the daemon still runs as a script."""
-import importlib.util, os, subprocess, sys, tempfile
+import importlib.util, io, json, os, subprocess, sys, tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,3 +55,33 @@ r = subprocess.run([sys.executable, str(DAEMON), "--live-shortcuts", "status"], 
                    env={**os.environ, "HOME": str(home1)}, timeout=60)
 assert r.returncode == 0, r.stderr
 print("[ok] runs as a script")
+
+# 6. a hand-edited poll interval must be safe to pass straight to time.sleep()
+d2.CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+for settings, expected, warning in [
+    ({"poll_interval_sec": "fast"}, 10, "fast"),
+    ({"poll_interval_sec": None}, 10, "null"),
+    ({"poll_interval_sec": True}, 10, "true"),
+    ({"poll_interval_sec": []}, 10, "[]"),
+    ({"poll_interval_sec": {}}, 10, "{}"),
+    ({"poll_interval_sec": float("nan")}, 10, "NaN"),
+    ({"poll_interval_sec": float("inf")}, 10, "Infinity"),
+    ({}, 10, "missing"),
+    ({"poll_interval_sec": 12}, 12, None),
+    ({"poll_interval_sec": "15"}, 15, None),
+    ({"poll_interval_sec": 7.9}, 7, None),
+    ({"poll_interval_sec": -1}, 3, None),
+    ({"poll_interval_sec": 10**30}, 86400, None),
+]:
+    d2.CONFIG_FILE.write_text(json.dumps({"device_id": "test-deck", **settings}))
+    with redirect_stdout(io.StringIO()) as output:
+        cfg = d2.load_config()
+    assert cfg["device_id"] == "test-deck"
+    assert cfg["poll_interval_sec"] == expected, (settings, cfg["poll_interval_sec"])
+    lines = output.getvalue().splitlines()
+    if warning is None:
+        assert not lines, lines
+    else:
+        assert len(lines) == 1 and "poll_interval_sec" in lines[0] and warning in lines[0], lines
+        assert "10 seconds" in lines[0], lines
+print("[ok] poll intervals are bounded and missing or invalid values warn once and use 10 seconds")

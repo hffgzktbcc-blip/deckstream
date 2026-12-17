@@ -34,6 +34,7 @@ STEAM_DIR_CANDIDATES = [
 ]
 
 CONFIG_FILE = HOME / ".config" / "deckstream" / "daemon_config.json"
+DEFAULT_POLL_INTERVAL_SEC = 10
 QUEUE_SECRET = ""
 SERVER_URL = ""          # set from the config when the daemon starts; used by the profile backup
 DEVICE_ID = "deck-main"
@@ -135,11 +136,24 @@ def queue_request(url, data=None, headers=None):
     return urllib.request.Request(url, data=data, headers=h)
 
 
+def _poll_interval_sec(config):
+    value = config.get("poll_interval_sec")
+    try:
+        if isinstance(value, bool):  # JSON booleans are not intervals, even though int(True) works
+            raise ValueError
+        # Limit even very large integers to one day so time.sleep() cannot overflow.
+        return max(3, min(int(value), 86400))
+    except (TypeError, ValueError, OverflowError):
+        bad = json.dumps(value) if "poll_interval_sec" in config else "missing"
+        print(f"[!] Invalid poll_interval_sec ({bad}) in {CONFIG_FILE}, using {DEFAULT_POLL_INTERVAL_SEC} seconds.")
+        return DEFAULT_POLL_INTERVAL_SEC
+
+
 def load_config():
     default_cfg = {
         "server_url": "",  # required: your own Vercel domain, set by install.sh
         "device_id": "deck-main",
-        "poll_interval_sec": 10,
+        "poll_interval_sec": DEFAULT_POLL_INTERVAL_SEC,
         "default_storage": "internal", # "internal" or "sd"
         "proton_compatibility": True,
         "allowed_download_hosts": []  # extra hosts (suffix match) a download job may use
@@ -148,6 +162,7 @@ def load_config():
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
+                loaded["poll_interval_sec"] = _poll_interval_sec(loaded)
                 default_cfg.update(loaded)
         except Exception as e:
             print(f"[!] Warning reading config: {e}")

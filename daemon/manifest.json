@@ -1,6 +1,6 @@
 {
-  "version": "v0f945ddafb",
-  "released": 1797082204,
+  "version": "ve8cc7f7fdb",
+  "released": 1797467029,
   "files": {
     "cloud-install.sh": {
       "sha256": "880bf33aa8282596acf8e9e1627f894039d7c723f17446e38d8995b624d2e8ad",
@@ -13,9 +13,9 @@
       "bytes": 3950
     },
     "deckstream-daemon.py": {
-      "sha256": "c1fecad042e6c55429ea15cb2396be7812c8b43f7a5b9095da4f0487d8aeea00",
+      "sha256": "35468c8035349245a796ba21671dc31ba423a06ccf24480e00ce76f0b4d5ab26",
       "mode": "755",
-      "bytes": 27031
+      "bytes": 27010
     },
     "demand_gate.py": {
       "sha256": "47902e11fa38a4f1995ec71795c7fe2221144c25bac99ecb2bb89512d871d0b7",
@@ -33,9 +33,9 @@
       "bytes": 40399
     },
     "ds_core.py": {
-      "sha256": "ff2f795f8b50204c74a49227c86cc44f0b9813acf27b7b66425cb3d444a7931e",
+      "sha256": "8b22056d02e06a2a63c80fc765f7493305bcee6199c251ab9a7e98b3c0146720",
       "mode": "644",
-      "bytes": 8163
+      "bytes": 8926
     },
     "ds_install.py": {
       "sha256": "a5cbfa182801c72242d8a1994afa9cc1dcde7485b7d8ea172b15760535f8e2e0",
