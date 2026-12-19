@@ -1,6 +1,7 @@
 """doctor.py with the outside world faked: one healthy Deck, then each thing it should catch."""
 import hashlib, importlib, io, json, os, sys, tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
 from email.utils import formatdate
 from pathlib import Path
 from urllib.parse import urlparse
@@ -178,4 +179,23 @@ with redirect_stdout(buf): doctor.main(["--json"])
 assert json.loads(buf.getvalue()) and QUEUE_VALUE not in buf.getvalue() and STORAGE_VALUE not in buf.getvalue()
 assert doctor.redact(f"https://x/y?token={STORAGE_VALUE}&a=1 Authorization: Bearer {STORAGE_VALUE}") .count(STORAGE_VALUE) == 0
 print("[ok] reports, JSON and the shareable bundle contain neither the queue password nor the storage key (bundle is private, 600)")
+# 9. Asking for usage or mistyping a flag must not touch the Deck.
+with patch.object(doctor, "run_checks", return_value=[]) as checks:
+    for flag in ("-h", "--help", "--versoin", "--br"):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                doctor.main([flag])
+            except SystemExit as exc:
+                code = exc.code
+            else:
+                raise AssertionError(f"{flag} did not stop argument parsing")
+        if flag in ("-h", "--help"):
+            assert code == 0 and not err.getvalue()
+            assert all(s in out.getvalue() for s in ("usage:", "--json", "--brief", "--bundle"))
+        else:
+            assert code == 2 and not out.getvalue()
+            assert "usage:" in err.getvalue() and flag in err.getvalue()
+    checks.assert_not_called()
+print("[ok] help and invalid options exit before running checks")
 print("\nDOCTOR TESTS PASSED")
