@@ -9,6 +9,7 @@
 Exit code: 0 = nothing failed, 1 = at least one check failed. Warnings do not fail it.
 Secrets (the queue password and the RemoteStorage key) are never printed or written to a bundle.
 """
+import argparse
 import base64
 import concurrent.futures
 import hashlib
@@ -522,15 +523,19 @@ def write_bundle(results):
 
 
 def main(argv=None):
-    args = set(argv if argv is not None else sys.argv[1:])
+    parser = argparse.ArgumentParser(description="Check the DeckStream setup.", allow_abbrev=False)
+    parser.add_argument("--json", action="store_true", help="print the results as JSON")
+    parser.add_argument("--bundle", action="store_true", help="also save a redacted diagnostic report")
+    parser.add_argument("--brief", action="store_true", help="show only warnings and failures")
+    args = parser.parse_args(argv)
     results = run_checks()
-    if "--json" in args:
+    if args.json:
         print(redact(json.dumps([r.as_dict() for r in results], indent=2)))
-    elif "--bundle" in args:
+    elif args.bundle:
         print(render(results))
         print(f"\nWrote {write_bundle(results)} (secrets removed). Share that file.")
     else:
-        print(redact(render(results, brief="--brief" in args)))
+        print(redact(render(results, brief=args.brief)))
     return 1 if any(r.status == FAIL for r in results) else 0
 
 

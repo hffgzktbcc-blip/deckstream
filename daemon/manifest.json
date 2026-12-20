@@ -1,6 +1,6 @@
 {
-  "version": "ve8cc7f7fdb",
-  "released": 1797467029,
+  "version": "v11881004b5",
+  "released": 1797711076,
   "files": {
     "cloud-install.sh": {
       "sha256": "880bf33aa8282596acf8e9e1627f894039d7c723f17446e38d8995b624d2e8ad",
@@ -23,9 +23,9 @@
       "bytes": 8111
     },
     "doctor.py": {
-      "sha256": "0a51432b27170f06b08c8f4caa16d95ca487d1705b10124fbb02af0640cddbf4",
+      "sha256": "6b4d800c874c0932483dbf328fce6958d9e0f3edae577067af67af3132788ac9",
       "mode": "755",
-      "bytes": 24579
+      "bytes": 24939
     },
     "ds_cache.py": {
       "sha256": "0a3100292228be6c17df71e0380659c7979b668383492e174daf0a4ded36e78a",

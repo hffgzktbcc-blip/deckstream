@@ -5,13 +5,16 @@ installer puts it at `~/.config/deckstream/doctor.py`. Run it on the Deck first 
 not work:
 
 ```bash
+python3 ~/.config/deckstream/doctor.py --help     # list options without running checks
 python3 ~/.config/deckstream/doctor.py            # full report
 python3 ~/.config/deckstream/doctor.py --brief    # only warnings and failures
 python3 ~/.config/deckstream/doctor.py --json     # machine-readable
 python3 ~/.config/deckstream/doctor.py --bundle   # also writes a shareable report
 ```
 
-Each line starts with a status:
+An unknown option prints usage and exits with code 2 before any checks run.
+
+Each report line starts with a status:
 
 | Icon | Status | Meaning |
 |---|---|---|
