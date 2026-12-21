@@ -134,6 +134,8 @@ Import this repo into Vercel (no build step) and set:
 
 Open the site on your phone, and in **Settings** enter the storage key and the queue password. They are kept
 only in memory for that visit and are not saved in browser storage, so enter them again each time you reopen the app.
+If **Cancel** reports a missing or incorrect queue password, re-enter it in **Settings** and try again.
+The job may still be running.
 
 ### 3. Steam Deck
 
