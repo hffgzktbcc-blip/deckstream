@@ -125,6 +125,32 @@ try { ({ chromium } = require('playwright')); } catch (_) {
         await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${tab}.png`, fullPage: false });
       }
     }
+
+    // The search above should survive a reload and a late top-sellers response.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => switchTab('search'));
+    const tags = page.locator('#searchQuickTags');
+    const clear = tags.getByRole('button', { name: 'Clear recent searches' });
+    await page.evaluate(() => renderQuickTags(['One', 'Two', 'Three', 'Four'].map(title => ({ title }))));
+    assert.strictEqual(await clear.count(), 1);
+    assert.match(await tags.innerText(), /cyberpunk/i);
+    // If storage refuses the removal, keep the searches visible for a retry.
+    await page.evaluate(() => {
+      window.originalRemove = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = () => { throw new Error('storage unavailable'); };
+    });
+    await clear.click();
+    await page.evaluate(() => { Storage.prototype.removeItem = window.originalRemove; });
+    assert.strictEqual(await clear.count(), 1);
+    assert.match(await page.locator('#toast').textContent(), /could not clear/i);
+    await clear.press('Enter');
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('deck_recent_searches')), null);
+    assert.strictEqual(await clear.count(), 0);
+    assert.strictEqual(await tags.locator('#quickTagLabel').textContent(), 'Try');
+    assert.strictEqual(await tags.locator('.quick-chip:focus').count(), 1);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.strictEqual(await clear.count(), 0);
+    assert.strictEqual(await tags.locator('#quickTagLabel').textContent(), 'Try');
   } finally {
     await browser.close();
     srv.close();

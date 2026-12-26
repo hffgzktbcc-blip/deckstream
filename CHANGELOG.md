@@ -4,6 +4,8 @@ Notable changes to DeckStream.
 
 ## Unreleased
 
+- The phone app can clear recent searches on this browser and bring back the Try suggestions.
+
 - Use `doctor.py --help` to list options without running checks. Unknown options now show usage and exit with code 2.
 
 ### Added

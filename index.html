@@ -2528,7 +2528,8 @@
     function renderQuickTags(items) {
       const box = document.getElementById('searchQuickTags');
       const titles = [...new Set((items || []).map(i => String((i && i.title) || '').replace(/[™®©]/g, '').trim()).filter(t => t && t.length <= 60))].slice(0, 8);
-      if (!box || titles.length < 4) return;
+      // A late top-sellers response must not replace recent searches.
+      if (!box || !box.querySelector('#quickTagLabel') || titles.length < 4) return;
       box.querySelectorAll('.quick-chip').forEach(b => b.remove());
       for (const t of titles) {
         const b = document.createElement('button');
@@ -2930,9 +2931,27 @@
     function renderRecentSearches() {
       const box = document.getElementById('searchQuickTags');
       const recent = recentSearches();
-      if (!box || !recent.length) return;
+      if (!box || !recent.length || !box.querySelector('#quickTagLabel')) return;
+      // Keep the actual nodes so live suggestions retain their click handlers.
+      const suggestions = Array.from(box.childNodes);
       box.innerHTML = '<span class="quick-tag-label">Recent</span>' + recent.map(q =>
         `<button class="quick-chip" onclick="quickSearchGame(decodeURIComponent('${jsArg(q)}'))">${escapeHtml(q)}</button>`).join('');
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'quick-chip';
+      clear.textContent = 'Clear';
+      clear.setAttribute('aria-label', 'Clear recent searches');
+      clear.addEventListener('click', () => {
+        try {
+          localStorage.removeItem('deck_recent_searches');
+        } catch (_) {
+          showToast('Could not clear recent searches');
+          return;
+        }
+        box.replaceChildren(...suggestions);
+        box.querySelector('.quick-chip')?.focus();
+      });
+      box.appendChild(clear);
     }
 
     function normalizeGenres(data) {
