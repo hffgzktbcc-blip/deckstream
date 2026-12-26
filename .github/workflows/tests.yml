@@ -55,7 +55,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends wine64 fuse3 fuse-overlayfs xvfb x11-utils mingw-w64 e2fsprogs libgl1-mesa-dri libglx-mesa0 libvulkan1 mesa-vulkan-drivers
 
       - name: Cache the pinned GE-Proton used by the launch rig
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/deckstream-rig
           key: deckstream-rig-GE-Proton10-34
