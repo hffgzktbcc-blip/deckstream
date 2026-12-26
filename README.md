@@ -65,6 +65,9 @@ DeckStream is one of four independent, open-source projects sharing an evidence-
 | **Deck daemon** | `daemon/`: a user systemd service that polls the queue, mounts games with **rclone**, adds a Steam shortcut, launches with **umu-launcher** + Proton, and backs up saves with **Ludusavi**. |
 | **Decky plugin** | `decky/`: the phone's status, queue, library and search in Gaming Mode's quick-access menu. |
 
+In the phone app, open **Search** and choose **Clear** at the end of the **Recent** row to
+remove recent searches from this browser. The **Try** suggestions return immediately.
+
 On the Deck:
 1. **rclone mount** of the game folder, read-only, with a local VFS cache.
 2. **fuse-overlayfs** write layer when it is installed, so game writes land on local storage and the server copy stays untouched. Without it the game runs from the read-only mount.
