@@ -5392,6 +5392,13 @@ function webdavFolderFor(libItem, plan) {
           body: JSON.stringify({ action: 'cancel', jobId: jobId || '' })
         });
         const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const reason = res.status === 401
+            ? 'The queue password is missing or wrong. Check Settings.'
+            : data?.error || `Server error (HTTP ${res.status}).`;
+          showToast(`Cannot cancel. ${reason}`);
+          return;
+        }
         showToast(data.message || 'Job cancelled');
         await pollDeckStatus();
       } catch (err) {
