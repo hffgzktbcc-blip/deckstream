@@ -2280,6 +2280,8 @@
       const listEl = document.getElementById('launchHistoryList');
       const avgEl = document.getElementById('launchStatAvgTime');
       const countEl = document.getElementById('launchStatCount');
+      avgEl.textContent = '–';
+      countEl.textContent = '–';
       listEl.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-muted);"><span class="spin"></span> Loading…</div>';
 
       try {
@@ -2288,6 +2290,12 @@
           headers: { 'x-deckstream-secret': secret }
         });
         const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const message = res.status === 401
+            ? 'The queue password is missing or wrong. Check Settings.'
+            : (typeof data?.error === 'string' && data.error) || `Server error (HTTP ${res.status}).`;
+          throw new Error(message);
+        }
         const launches = (data && data.launches) || [];
 
         countEl.textContent = launches.length;
@@ -3451,6 +3459,19 @@
       if (summary) { const line = librarySummaryText(list || []); summary.textContent = line; summary.hidden = !line; }
 
       if (filtered.length === 0) {
+        if (state.storageKey) {
+          if (!(state.libraryItems || []).length) {
+            empty.textContent = 'Your remote storage library is empty. Mount a game folder above or browse popular titles on Home.';
+          } else if (state.libraryQuery) {
+            empty.textContent = 'No games match your search and current filters. Clear the search or select All.';
+          } else if (state.libraryFilter === 'cached') {
+            empty.textContent = 'No games are ready. Select All to see the rest of your library.';
+          } else if (state.libraryFilter === 'downloading') {
+            empty.textContent = 'No games are still caching. Select All to see the rest of your library.';
+          } else {
+            empty.textContent = 'No games match the games-only filter. Select Showing games only to show everything.';
+          }
+        }
         empty.style.display = 'block';
         container.innerHTML = '';
         return;

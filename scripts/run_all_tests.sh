@@ -73,6 +73,7 @@ else
     echo "NOTE: decky dependencies not installed; skipped tsc --noEmit here (CI enforces it)"
 fi
 run_test "main_search_retry" node scripts/test_main_search_retry.js
+run_test "companion_empty_states" node scripts/test_companion_empty_states.js
 run_test "setup_clipboard" node scripts/test_setup_clipboard.js
 run_test "cancel_job"      node scripts/test_cancel_job.js
 run_test "settings_secrets" node scripts/test_settings_secrets_storage.js
