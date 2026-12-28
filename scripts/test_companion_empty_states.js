@@ -20,7 +20,7 @@ const libraryEmpty = elements.libraryListEmpty;
 let libraryEmptyHtml = '';
 Object.defineProperties(libraryEmpty, {
   innerHTML: {get: () => libraryEmptyHtml, set: value => { libraryEmptyHtml = String(value); }},
-  textContent: {get: () => libraryEmptyHtml.replace(/<[^>]*>/g, ''), set: value => { libraryEmptyHtml = String(value); }},
+  textContent: {get: () => libraryEmptyHtml, set: value => { libraryEmptyHtml = String(value); }},
 });
 const state = {deviceId: 'deck-main', storageKey: 'mock-key', libraryItems: [], libraryFilter: 'all', gamesOnlyFilter: false};
 const page = vm.createContext({
