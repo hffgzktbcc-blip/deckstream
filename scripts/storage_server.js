@@ -95,8 +95,9 @@ function create({ dir = '', key = '', publicUrl = '', mock = false } = {}) {
   };
 
   return http.createServer((req, res) => {
-    const u = new URL(req.url, 'http://x');
     const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    let u;
+    try { u = new URL(req.url, 'http://x'); } catch { return send(400, { success: false, error: 'bad request' }); }
 
     // Signed file links (games/requestdl hands these out, so the Deck can fetch with a plain GET).
     if (u.pathname.startsWith('/files/')) {
@@ -129,6 +130,8 @@ function create({ dir = '', key = '', publicUrl = '', mock = false } = {}) {
         res.writeHead(200, { 'content-length': st.size, 'accept-ranges': 'bytes' });
       }
 
+      // An empty file has no byte range to read: end would be -1.
+      if (!st.size) return res.end();
       const stream = fs.createReadStream(file, { start, end });
       stream.on('error', () => res.destroy());
       return stream.pipe(res);

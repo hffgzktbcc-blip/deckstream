@@ -6,6 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const net = require('net');
 const storage = require('../scripts/storage_server');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -25,6 +26,15 @@ async function call(handler, { method = 'GET', query = {}, headers = {}, body } 
   await handler({ method, query, headers: { 'x-deckstream-secret': 'test-secret', ...headers }, body }, res);
   return out;
 }
+
+// fetch() cannot send an unparsable request target, so write the request line by hand.
+const rawStatus = (port, target) => new Promise((resolve, reject) => {
+  let out = '';
+  const sock = net.connect(port, '127.0.0.1', () => sock.write(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+  sock.on('data', (d) => { out += d; });
+  sock.on('error', reject);
+  sock.on('close', () => resolve(Number(out.split(' ')[1])));
+});
 
 const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
 
@@ -98,6 +108,17 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
   assert.strictEqual(f.status, 400, 'broken percent-encoding must not crash the server');
   f = await fetch(link, { headers: { range: 'bytes=10-19' } });
   assert.strictEqual(f.status, 206, 'the server still answers after the bad request');
+  assert.strictEqual(await rawStatus(port, '//['), 400, 'an unparsable request target must not crash the server');
+
+  // An empty file is a normal thing to have in a game folder.
+  fs.writeFileSync(path.join(dir, 'Tiny Game', 'empty.cfg'), '');
+  r = await call(relay, { query: { p: 'games/mylist' }, headers: auth });
+  const empty = r.body.data[0].files.find((x) => x.name.endsWith('empty.cfg'));
+  r = await call(relay, { query: { p: 'games/requestdl', id: String(game.id), file_id: String(empty.id) }, headers: auth });
+  f = await fetch(r.body.data);
+  assert.strictEqual(f.status, 200);
+  assert.strictEqual(f.headers.get('content-length'), '0');
+  assert.strictEqual((await f.arrayBuffer()).byteLength, 0);
 
   // Download hosts: the storage server's own host (http allowed: a NAS), extra hosts over https only.
   const lib = api('_lib.js');
