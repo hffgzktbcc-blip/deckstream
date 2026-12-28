@@ -192,13 +192,21 @@ def parse_game_result(stdout):
         data = json.loads(stdout)
     except ValueError:
         return 0, 0
+    if not isinstance(data, dict) or not isinstance(data.get("games"), dict):
+        return 0, 0
     files = total = 0
-    for g in (data.get("games") or {}).values():
-        for info in (g.get("files") or {}).values():
-            if isinstance(info, dict) and info.get("ignored"):
+    for g in data["games"].values():
+        if not isinstance(g, dict) or not isinstance(g.get("files"), dict):
+            continue
+        for info in g["files"].values():
+            if not isinstance(info, dict) or info.get("ignored"):
+                continue
+            try:
+                size = int(info.get("bytes", 0))
+            except (TypeError, ValueError, OverflowError):
                 continue
             files += 1
-            total += int((info or {}).get("bytes", 0)) if isinstance(info, dict) else 0
+            total += size
     return files, total
 
 

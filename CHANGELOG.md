@@ -17,6 +17,7 @@ Notable changes to DeckStream.
 ### Fixed
 - The phone app now explains why a cancellation was refused instead of saying the job was cancelled (#136).
 - A missing or invalid `poll_interval_sec` now logs a warning and the daemon keeps polling with a 10-second base interval (#142).
+- Malformed Ludusavi API results no longer crash save backup or restore preview; unreadable entries are skipped (#143).
 
 ## 1.1.0
 
