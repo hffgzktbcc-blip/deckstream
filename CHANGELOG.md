@@ -4,6 +4,8 @@ Notable changes to DeckStream.
 
 ## Unreleased
 
+- The phone app no longer saves SteamGridDB or Gemini keys in browser storage, and removes copies saved before. Set `STEAMGRIDDB_API_KEY` or `GEMINI_API_KEY` in Vercel to avoid retyping them.
+
 - The phone app can clear recent searches on this browser and bring back the Try suggestions.
 
 - Use `doctor.py --help` to list options without running checks. Unknown options now show usage and exit with code 2.

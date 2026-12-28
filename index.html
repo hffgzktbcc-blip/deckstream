@@ -1857,7 +1857,7 @@
     const state = {
       deviceId: localStorage.getItem('deck_device_id') || 'deck-main',
       storageKey: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'mock-storage-key' : ''),
-      steamGridKey: localStorage.getItem('steamgriddb_key') || '',
+      steamGridKey: '',
       notifyTopic: localStorage.getItem('deck_notify_topic') || 'deckstream-deck-main',
       appPin: localStorage.getItem('deck_app_pin') || '',
       
@@ -1872,14 +1872,16 @@
       libraryFilter: 'all',
       currentSearchResults: [],
       queueSecret: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'test-secret-123' : ''),
-      geminiKey: localStorage.getItem('deck_gemini_key') || '',
+      geminiKey: '',
       currentTab: 'discover',
       artworkCache: (() => { try { return JSON.parse(localStorage.getItem('deck_art_cache') || '{}'); } catch (e) { return {}; } })()
     };
 
-    // The storage key and queue password are credentials: keep them in memory for this page
+    // Keys and the queue password are credentials: keep them in memory for this page
     // session only, and remove any clear-text copy an older version saved in browser storage.
-    try { localStorage.removeItem('storage_api_key'); localStorage.removeItem('deck_queue_secret'); } catch (_) {}
+    try {
+      for (const k of ['storage_api_key', 'deck_queue_secret', 'steamgriddb_key', 'deck_gemini_key']) localStorage.removeItem(k);
+    } catch (_) {}
 
     // Attach the queue password to every same-origin /api/ call
     (function () {
@@ -4010,6 +4012,11 @@
         }
 
         const data = await res.json();
+        // The key may be the site's own, so name the engine from the answer.
+        if (data.source === 'gemini') {
+          const engine = document.getElementById('aiEngineLabel');
+          if (engine) engine.textContent = 'Gemini 2.5 Flash + your library';
+        }
         const assistantBubble = document.createElement('div');
         assistantBubble.className = 'ai-msg ai-msg-assistant';
         let replyHtml = formatAiReply(data.reply || 'No response generated.');
@@ -4193,12 +4200,14 @@ function webdavFolderFor(libItem, plan) {
 
     async function fetchArtworkForModal(cleanName) {
       const artGrid = document.getElementById('modalArtGrid');
-      if (!state.steamGridKey) {
-        artGrid.innerHTML = '<div style="grid-column: span 3; font-size:0.8rem; color:var(--text-muted); text-align:center;">Add a free SteamGridDB API key in Settings to fetch custom posters (or default artwork will be generated).</div>';
-        return;
-      }
+      // Without a key here the site uses its own STEAMGRIDDB_API_KEY, if one is set.
+      const options = { headers: state.steamGridKey ? { authorization: state.steamGridKey } : {} };
       try {
-        const gameRes = await fetch(`/api/steamgrid?p=search/autocomplete/${encodeURIComponent(cleanName)}&key=${encodeURIComponent(state.steamGridKey)}`);
+        const gameRes = await fetch(`/api/steamgrid?p=search/autocomplete/${encodeURIComponent(cleanName)}`, options);
+        if (gameRes.status === 401) {
+          artGrid.innerHTML = '<div style="grid-column: span 3; font-size:0.8rem; color:var(--text-muted); text-align:center;">Add a free SteamGridDB API key in Settings to fetch custom posters (or default artwork will be generated).</div>';
+          return;
+        }
         const gameData = await gameRes.json();
 
         if (!gameData.success || !gameData.data || gameData.data.length === 0) {
@@ -4207,7 +4216,7 @@ function webdavFolderFor(libItem, plan) {
         }
 
         const gameId = gameData.data[0].id;
-        const gridsRes = await fetch(`/api/steamgrid?p=grids/game/${gameId}&dimensions=600x900&key=${encodeURIComponent(state.steamGridKey)}`);
+        const gridsRes = await fetch(`/api/steamgrid?p=grids/game/${gameId}&dimensions=600x900`, options);
         const gridsData = await gridsRes.json();
 
         if (gridsData.success && gridsData.data && gridsData.data.length > 0) {
@@ -5468,14 +5477,14 @@ function webdavFolderFor(libItem, plan) {
       state.appPin = (document.getElementById('cfgAppPin')?.value || '').trim();
       state.geminiKey = (document.getElementById('cfgGeminiKey')?.value || '').trim();
 
-      // Storage key and queue password stay in memory only; removeItem clears copies older versions saved.
+      // Keys and the queue password stay in memory only; removeItem clears copies older versions saved.
       localStorage.setItem('deck_device_id', state.deviceId);
       localStorage.removeItem('storage_api_key');
-      localStorage.setItem('steamgriddb_key', state.steamGridKey);
+      localStorage.removeItem('steamgriddb_key');
       localStorage.setItem('deck_notify_topic', state.notifyTopic);
       localStorage.setItem('deck_app_pin', state.appPin);
       localStorage.removeItem('deck_queue_secret');
-      localStorage.setItem('deck_gemini_key', state.geminiKey);
+      localStorage.removeItem('deck_gemini_key');
 
       initSettings();
       updateSetupBanner();
@@ -5493,7 +5502,7 @@ function webdavFolderFor(libItem, plan) {
       if (!key) return showToast('Please enter a SteamGridDB API key first');
       showToast('Testing SteamGridDB key...');
       try {
-        const res = await fetch(`/api/steamgrid?p=search/autocomplete/Cyberpunk&key=${encodeURIComponent(key)}`);
+        const res = await fetch('/api/steamgrid?p=search/autocomplete/Cyberpunk', { headers: { authorization: key } });
         const data = await res.json().catch(() => null);
         if (res.ok && data && (data.success || Array.isArray(data.data))) {
           showToast('SteamGridDB key works');

@@ -76,6 +76,7 @@ run_test "main_search_retry" node scripts/test_main_search_retry.js
 run_test "setup_clipboard" node scripts/test_setup_clipboard.js
 run_test "cancel_job"      node scripts/test_cancel_job.js
 run_test "settings_secrets" node scripts/test_settings_secrets_storage.js
+run_test "server_keys"      node scripts/test_server_keys.js
 run_test "app_e2e"          node scripts/test_e2e_app.js
 
 if [ $FAILED -eq 0 ]; then
