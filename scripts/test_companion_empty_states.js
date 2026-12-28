@@ -12,13 +12,21 @@ function source(name) {
 }
 const elements = Object.fromEntries([
   'launchTimesModal', 'launchHistoryList', 'launchStatAvgTime', 'launchStatCount',
-  'libraryListEmpty', 'libraryListContainer', 'libCountBadge', 'libSummary',
+  'libraryListEmpty', 'libraryListLoading', 'libraryListContainer', 'libCountBadge', 'libSummary',
   'libSearchInput', 'filterSummaryBar', 'filter-all', 'filter-cached', 'filter-downloading',
 ].map(id => [id, { style: {}, classList: { add() {} }, innerHTML: '', textContent: '', value: '' }]));
+// Setting textContent in the browser replaces the child markup (including Retry).
+const libraryEmpty = elements.libraryListEmpty;
+let libraryEmptyHtml = '';
+Object.defineProperties(libraryEmpty, {
+  innerHTML: {get: () => libraryEmptyHtml, set: value => { libraryEmptyHtml = String(value); }},
+  textContent: {get: () => libraryEmptyHtml.replace(/<[^>]*>/g, ''), set: value => { libraryEmptyHtml = String(value); }},
+});
 const state = {deviceId: 'deck-main', storageKey: 'mock-key', libraryItems: [], libraryFilter: 'all', gamesOnlyFilter: false};
 const page = vm.createContext({
   document: {getElementById: id => elements[id]}, state,
   renderStreamableShelf() {}, syncLibraryControls() {}, librarySummaryText: () => '',
+  renderHomeLibrary() {}, settleAddBox() {},
   isItemCached: t => t.cached, isGameItem: t => t.game !== false,
   libraryViewMode: 'covers', libraryGroupsHtml: list => list.map(t => t.name).join(', '),
   libraryCoverHtml() {}, timeAgo: () => 'today', displayGameName: s => s, exitLine: () => '',
@@ -84,4 +92,67 @@ test('library distinguishes filters from an empty or disconnected library', asyn
   await page.loadLibrary();
   page.filterLibrary();
   assert.match(elements.libraryListEmpty.innerHTML, /Add your Remote Storage API key/);
+});
+
+test('library load error and retry survive search and filters until reload succeeds', async () => {
+  state.storageKey = 'mock-key';
+  state.libraryItems = [];
+  state.libraryFilter = 'all';
+  state.gamesOnlyFilter = false;
+  elements.libSearchInput.value = '';
+  page.storageApi = async () => { throw new Error('Unauthorized'); };
+  await page.loadLibrary();
+
+  const errorHtml = libraryEmpty.innerHTML;
+  assert.match(errorHtml, /Couldn't load your Remote Storage library: Unauthorized/);
+  assert.match(errorHtml, /onclick="loadLibrary\(true\)">Try again<\/button>/);
+
+  elements.libSearchInput.value = 'test';
+  page.filterLibrary();
+  assert.equal(libraryEmpty.innerHTML, errorHtml);
+  assert.equal(libraryEmpty.style.display, 'block');
+  page.setLibraryFilter('cached');
+  assert.equal(libraryEmpty.innerHTML, errorHtml);
+
+  let resolveReload;
+  page.storageApi = () => new Promise(resolve => { resolveReload = resolve; });
+  const reload = page.loadLibrary();
+  assert.equal(libraryEmpty.style.display, 'block');
+  page.filterLibrary();
+  assert.equal(libraryEmpty.innerHTML, errorHtml);
+  resolveReload([]);
+  await reload;
+  assert.match(libraryEmpty.textContent, /Your remote storage library is empty/);
+  assert.doesNotMatch(libraryEmpty.innerHTML, /Try again/);
+
+  page.storageApi = async () => { throw new Error('offline'); };
+  await page.loadLibrary();
+  assert.match(libraryEmpty.innerHTML, /offline.*Try again/);
+  page.storageApi = async () => [{name: 'Test game', cached: true}];
+  await page.loadLibrary();
+  assert.equal(libraryEmpty.style.display, 'none');
+  assert.match(elements.libraryListContainer.innerHTML, /Test game/);
+  elements.libSearchInput.value = 'no match';
+  page.filterLibrary();
+  assert.match(libraryEmpty.textContent, /No games match.*search/i);
+});
+
+test('a failed refresh keeps its retry action even if cached results match', async () => {
+  state.storageKey = 'mock-key';
+  state.libraryItems = [{name: 'Test game', cached: true}];
+  elements.libSearchInput.value = '';
+  page.storageApi = async () => { throw new Error('offline'); };
+  await page.loadLibrary();
+  const errorHtml = libraryEmpty.innerHTML;
+  page.setLibraryFilter('all');
+  assert.match(elements.libraryListContainer.innerHTML, /Test game/);
+  assert.equal(libraryEmpty.innerHTML, errorHtml);
+  assert.equal(libraryEmpty.style.display, 'block');
+
+  state.storageKey = '';
+  state.libraryItems = [];
+  await page.loadLibrary();
+  page.filterLibrary();
+  assert.match(libraryEmpty.innerHTML, /Add your Remote Storage API key/);
+  assert.doesNotMatch(libraryEmpty.innerHTML, /Try again/);
 });
