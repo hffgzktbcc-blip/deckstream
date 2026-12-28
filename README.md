@@ -133,10 +133,12 @@ Import this repo into Vercel (no build step) and set:
 | `STORAGE_API_URL` | your storage server's API, e.g. `https://games.example.com/v1/api` (must be reachable from Vercel) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | the queue's storage. Required on Vercel: without it each function instance has its own memory and jobs get lost |
 | `ALLOWED_DOWNLOAD_HOSTS` | optional extra https hosts for file links |
-| `STEAMGRIDDB_API_KEY`, `VAPID_*` | optional: cover art, push notifications |
+| `STEAMGRIDDB_API_KEY`, `GEMINI_API_KEY` | optional: cover art, and Gemini answers in Deck AI. Set here, the phone needs neither key |
+| `VAPID_*` | optional: push notifications |
 
 Open the site on your phone, and in **Settings** enter the storage key and the queue password. They are kept
 only in memory for that visit and are not saved in browser storage, so enter them again each time you reopen the app.
+A SteamGridDB or Gemini key typed in **Settings** is kept the same way. To avoid retyping those two, set them in Vercel.
 If **Cancel** reports a missing or incorrect queue password, re-enter it in **Settings** and try again.
 The job may still be running.
 
@@ -196,7 +198,7 @@ see [the evidence limits](docs/LIMITS.md).
 ## Security
 
 - The Deck side runs as the normal `deck` user. No root.
-- Keys live in `~/.config/deckstream/storage.conf` (mode 600) and the browser's local storage.
+- The Deck keeps its keys in `~/.config/deckstream/` (mode 600). The phone app does not save keys or the queue password in browser storage.
 - The site relays only the four storage endpoints, behind the queue password; file links are only fetched from your storage host.
 - The installer checks every file against `daemon/manifest.json` (SHA-256).
 

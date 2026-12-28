@@ -161,9 +161,10 @@ module.exports = async (req, res) => {
   }
 
   try {
-    if (apiKey && typeof apiKey === 'string' && apiKey.trim().length > 10) {
+    const geminiKey = (typeof apiKey === 'string' && apiKey.trim()) || process.env.GEMINI_API_KEY || '';
+    if (geminiKey.length > 10) {
       try {
-        const geminiRes = await callGemini(message, apiKey.trim(), context);
+        const geminiRes = await callGemini(message, geminiKey, context);
         return res.json({ ...geminiRes, source: 'gemini' });
       } catch (err) {
         console.warn('Gemini API call failed, falling back to expert engine:', err.message);
