@@ -94,6 +94,10 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
   assert.strictEqual(f.status, 403, 'bad signature');
   f = await fetch(`http://127.0.0.1:${port}/files/..%2Fsecret.txt?sig=x`);
   assert.strictEqual(f.status, 403, 'traversal');
+  f = await fetch(`http://127.0.0.1:${port}/files/%E0%A4%A`);
+  assert.strictEqual(f.status, 400, 'broken percent-encoding must not crash the server');
+  f = await fetch(link, { headers: { range: 'bytes=10-19' } });
+  assert.strictEqual(f.status, 206, 'the server still answers after the bad request');
 
   // Download hosts: the storage server's own host (http allowed: a NAS), extra hosts over https only.
   const lib = api('_lib.js');

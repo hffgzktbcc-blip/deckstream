@@ -8,6 +8,8 @@ Notable changes to DeckStream.
 
 - Use `doctor.py --help` to list options without running checks. Unknown options now show usage and exit with code 2.
 
+- The reference storage server no longer exits on a malformed `/files/` URL or a failed file read (#74).
+
 ### Added
 - `scripts/deck_ab.sh`, to compare cold starts of one game with different settings ([docs/AB_COLD_START.md](docs/AB_COLD_START.md)), and a launch-timing method ([docs/TIMING_A_LAUNCH.md](docs/TIMING_A_LAUNCH.md)). Ported from the predecessor runtime; the script is tested against a fake Deck home only, not on a Deck.
 

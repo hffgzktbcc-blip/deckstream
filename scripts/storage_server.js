@@ -101,13 +101,23 @@ function create({ dir = '', key = '', publicUrl = '', mock = false } = {}) {
     // Signed file links (games/requestdl hands these out, so the Deck can fetch with a plain GET).
     if (u.pathname.startsWith('/files/')) {
       if (mock) return send(404, { success: false, error: 'mock library has no files' });
-      const rel = decodeURIComponent(u.pathname.slice('/files/'.length));
+      
+      let rel;
+      try {
+        rel = decodeURIComponent(u.pathname.slice('/files/'.length));
+      } catch {
+        return send(400, { success: false, error: 'bad path' });
+      }
+      
       if (!rel || rel.split('/').some((p) => p === '..' || p === '') || u.searchParams.get('sig') !== sign(rel)) {
         return send(403, { success: false, error: 'bad link' });
       }
       const file = path.join(dir, rel);
       let st;
       try { st = fs.statSync(file); } catch { return send(404, { success: false, error: 'not found' }); }
+
+      if (!st.isFile()) return send(404, { success: false, error: 'not found' });
+
       const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
       let start = 0, end = st.size - 1;
       if (m && (m[1] || m[2])) {
@@ -118,7 +128,10 @@ function create({ dir = '', key = '', publicUrl = '', mock = false } = {}) {
       } else {
         res.writeHead(200, { 'content-length': st.size, 'accept-ranges': 'bytes' });
       }
-      return fs.createReadStream(file, { start, end }).pipe(res);
+
+      const stream = fs.createReadStream(file, { start, end });
+      stream.on('error', () => res.destroy());
+      return stream.pipe(res);
     }
 
     const p = u.pathname.replace(/^\/v1\/api\//, '').replace(/^\/+/, '');
