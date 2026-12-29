@@ -161,7 +161,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const geminiKey = (typeof apiKey === 'string' && apiKey.trim()) || process.env.GEMINI_API_KEY || '';
+    const geminiKey = (typeof apiKey === 'string' && apiKey.trim()) || req.session?.geminiKey || process.env.GEMINI_API_KEY || '';
     if (geminiKey.length > 10) {
       try {
         const geminiRes = await callGemini(message, geminiKey, context);
