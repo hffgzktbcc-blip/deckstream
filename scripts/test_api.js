@@ -236,10 +236,11 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
   const protondb = api('protondb.js');
   const originalFetch = global.fetch;
   const protonRequests = [];
+  let steamResultId = 'invalid';
   global.fetch = async (url) => {
     protonRequests.push(String(url));
     if (String(url).startsWith('https://store.steampowered.com/')) {
-      return { ok: true, json: async () => ({ items: [{ id: 12347 }] }) };
+      return { ok: true, json: async () => ({ items: [{ id: steamResultId }] }) };
     }
     return { ok: true, json: async () => ({ tier: 'gold', total: 4 }) };
   };
@@ -255,6 +256,13 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
       assert.strictEqual(invalid.code, 400, JSON.stringify(query));
       assert.strictEqual(protonRequests.length, 0, 'invalid input cannot fetch upstream');
     }
+    // A bad Steam result must never reach ProtonDB or poison a retry for the same title.
+    const missing = await call(protondb, { query: { title: 'Regression Game' } });
+    assert.strictEqual(missing.code, 200);
+    assert.strictEqual(missing.body.found, false);
+    assert.strictEqual(protonRequests.length, 1);
+    assert.strictEqual(new URL(protonRequests[0]).hostname, 'store.steampowered.com');
+    steamResultId = 12347;
     for (const [query, id] of [
       [{ appid: '12345' }, '12345'], [{ appId: '12346' }, '12346'],
       [{ title: 'Regression Game' }, '12347'],
