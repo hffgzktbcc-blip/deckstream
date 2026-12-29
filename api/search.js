@@ -61,7 +61,7 @@ module.exports = async (req, res) => {
   const q = String(req.query.q || req.query.query || '').trim().slice(0, 100);
   if (!q) return res.status(200).json([]);
 
-  let token = String(req.headers['authorization'] || req.session?.storageKey || '');
+  let token = String(req.headers['authorization'] || '');
   if (token.startsWith('Bearer ')) token = token.slice(7).trim();
 
   const [lib, steam] = await Promise.all([

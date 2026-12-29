@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   if (applyCors(req, res, 'GET, OPTIONS')) return;
   if (!requireSecret(req, res)) return;
 
-  const apiKey = req.headers['authorization'] || req.query.key || req.session?.steamGridKey || DEFAULT_KEY;
+  const apiKey = req.headers['authorization'] || req.query.key || DEFAULT_KEY;
   const path = String(req.query.p || req.query.path || '').replace(/^\/+/, '');
 
   if (path && (!/^[A-Za-z0-9_%\/. ,-]{1,200}$/.test(path) || path.split('/').some(p => p === '..'))) {

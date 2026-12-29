@@ -6,7 +6,7 @@ const start = html.indexOf('async function searchGamesOnline(');
 const end = html.indexOf('async function checkItemProtonDB', start);
 assert.ok(start >= 0 && end > start);
 const elements = Object.fromEntries(['gameSearchInput','searchLoading','searchEmpty','searchResultsContainer','searchResultsCard','searchCountBadge'].map(id => [id, {style:{}, value:'test', innerHTML:''}]));
-const context = vm.createContext({document:{getElementById:id=>elements[id]},searchSeq:0,state:{},searchSource:'all',queueAuth:()=>'',hasStorage:()=>false,toggleSearchClearBtn(){},searchRequestHeaders(){return {}},escapeHtml:s=>s,rememberSearch(){},orderSearchResults:s=>s,normalizeSearchResults:s=>s,searchGroupHead:()=>'',searchResultCardHtml:()=>'<article>result</article>'});
+const context = vm.createContext({document:{getElementById:id=>elements[id]},searchSeq:0,state:{},searchSource:'all',toggleSearchClearBtn(){},searchRequestHeaders(){return {}},escapeHtml:s=>s,rememberSearch(){},orderSearchResults:s=>s,normalizeSearchResults:s=>s,searchGroupHead:()=>'',searchResultCardHtml:()=>'<article>result</article>'});
 vm.runInContext(html.slice(start,end),context);
 (async()=>{
   context.fetch=async()=>{throw new Error('private technical detail')};

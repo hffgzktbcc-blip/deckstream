@@ -1563,11 +1563,6 @@
 
         <button class="btn btn-full" onclick="saveSettings()">Save</button>
         <div class="hint" style="text-align:center; margin-top:6px;">Changes also save on their own as you type.</div>
-
-        <div id="signedInRow" style="display:none; margin-top:12px;">
-          <div class="hint" style="margin-bottom:6px;">Signed in on this phone for 30 days. Anyone who can open this phone's browser can use it until you sign out.</div>
-          <button class="btn btn-secondary btn-full" type="button" id="signOutBtn" onclick="signOut()">Sign out</button>
-        </div>
       </div>
 
       <div class="card">
@@ -1862,7 +1857,7 @@
     const state = {
       deviceId: localStorage.getItem('deck_device_id') || 'deck-main',
       storageKey: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'mock-storage-key' : ''),
-      steamGridKey: '',
+      steamGridKey: localStorage.getItem('steamgriddb_key') || '',
       notifyTopic: localStorage.getItem('deck_notify_topic') || 'deckstream-deck-main',
       appPin: localStorage.getItem('deck_app_pin') || '',
       
@@ -1874,68 +1869,17 @@
       currentJobModal: null,
       selectedArtwork: null,
       libraryItems: [],
-      libraryLoadFailed: false,
       libraryFilter: 'all',
       currentSearchResults: [],
       queueSecret: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'test-secret-123' : ''),
-      geminiKey: '',
+      geminiKey: localStorage.getItem('deck_gemini_key') || '',
       currentTab: 'discover',
       artworkCache: (() => { try { return JSON.parse(localStorage.getItem('deck_art_cache') || '{}'); } catch (e) { return {}; } })()
     };
 
-    // Keys and the queue password are credentials: keep them in memory for this page
+    // The storage key and queue password are credentials: keep them in memory for this page
     // session only, and remove any clear-text copy an older version saved in browser storage.
-    try {
-      for (const k of ['storage_api_key', 'deck_queue_secret', 'steamgriddb_key', 'deck_gemini_key']) localStorage.removeItem(k);
-    } catch (_) {}
-
-    // Staying signed in: after the password is typed once, the site keeps the keys in an encrypted cookie that
-    // this page cannot read (api/session.js). state.saved says only which ones it holds.
-    const SIGNED_OUT = { signedIn: false, storage: false, art: false, ai: false };
-    state.saved = { ...SIGNED_OUT };
-    // Truthy when calls to /api/ can succeed: a typed password, or the cookie.
-    function queueAuth() { return state.queueSecret || (state.saved.signedIn ? 'saved' : ''); }
-    function hasStorage() { return !!(state.storageKey || state.saved.storage); }
-
-    async function loadSession() {
-      try {
-        const res = await fetch('/api/session', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-        if (res.ok) state.saved = await res.json();
-      } catch (_) {}   // unreachable: carry on signed out; typed keys still work
-    }
-
-    async function signIn() {
-      if (!queueAuth()) return;
-      const body = { storageKey: state.storageKey, steamGridKey: state.steamGridKey, geminiKey: state.geminiKey };
-      if (!state.queueSecret && !Object.values(body).some(Boolean)) return;
-      try {
-        const res = await fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-        if (res.ok) { state.saved = await res.json(); showSaved(); updateSetupBanner(); }
-      } catch (_) {}
-    }
-
-    async function signOut() {
-      try {
-        const res = await fetch('/api/session', { method: 'DELETE' });
-        if (!res.ok) throw new Error(String(res.status));
-        location.reload();   // also drops what was typed
-      } catch (_) {
-        showToast('Could not sign out. Try again when you are online.');
-      }
-    }
-
-    // Saved values are never shown; the boxes say they are there, and typing replaces one.
-    function showSaved() {
-      const boxes = { cfgQueueSecret: state.saved.signedIn, cfgStorageKey: state.saved.storage, cfgSteamGridKey: state.saved.art, cfgGeminiKey: state.saved.ai };
-      for (const [id, saved] of Object.entries(boxes)) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        if (!el.dataset.hint) el.dataset.hint = el.placeholder;
-        el.placeholder = saved ? 'Saved. Type to replace' : el.dataset.hint;
-      }
-      const row = document.getElementById('signedInRow');
-      if (row) row.style.display = state.saved.signedIn ? '' : 'none';
-    }
+    try { localStorage.removeItem('storage_api_key'); localStorage.removeItem('deck_queue_secret'); } catch (_) {}
 
     // Attach the queue password to every same-origin /api/ call
     (function () {
@@ -2158,7 +2102,7 @@
 
     const _pendingArtLookups = new Set();
     async function lazyLookupSteamArt(cleanTitle, norm) {
-      if (!cleanTitle || !norm || _pendingArtLookups.has(norm) || !queueAuth()) return;
+      if (!cleanTitle || !norm || _pendingArtLookups.has(norm) || !state.queueSecret) return;
       _pendingArtLookups.add(norm);
       try {
         const res = await fetch(`/api/storefront?action=suggest&q=${encodeURIComponent(cleanTitle.slice(0, 30))}`);
@@ -2287,7 +2231,7 @@
       const topic = (document.getElementById('cfgNotifyTopic')?.value || state.notifyTopic || '').trim();
       showToast('Sending test notification...');
       try {
-        const secret = state.queueSecret || '';
+        const secret = state.queueSecret || state.storageKey || '';
         const res = await fetch(`/api/push?device=${encodeURIComponent(state.deviceId)}`, {
           method: 'POST',
           headers: {
@@ -2336,22 +2280,14 @@
       const listEl = document.getElementById('launchHistoryList');
       const avgEl = document.getElementById('launchStatAvgTime');
       const countEl = document.getElementById('launchStatCount');
-      avgEl.textContent = '–';
-      countEl.textContent = '–';
       listEl.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-muted);"><span class="spin"></span> Loading…</div>';
 
       try {
-        const secret = state.queueSecret || '';
+        const secret = state.queueSecret || state.storageKey || '';
         const res = await fetch(`/api/launch?device=${encodeURIComponent(state.deviceId)}`, {
           headers: { 'x-deckstream-secret': secret }
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const message = res.status === 401
-            ? 'The queue password is missing or wrong. Check Settings.'
-            : (typeof data?.error === 'string' && data.error) || `Server error (HTTP ${res.status}).`;
-          throw new Error(message);
-        }
         const launches = (data && data.launches) || [];
 
         countEl.textContent = launches.length;
@@ -2592,8 +2528,7 @@
     function renderQuickTags(items) {
       const box = document.getElementById('searchQuickTags');
       const titles = [...new Set((items || []).map(i => String((i && i.title) || '').replace(/[™®©]/g, '').trim()).filter(t => t && t.length <= 60))].slice(0, 8);
-      // A late top-sellers response must not replace recent searches.
-      if (!box || !box.querySelector('#quickTagLabel') || titles.length < 4) return;
+      if (!box || titles.length < 4) return;
       box.querySelectorAll('.quick-chip').forEach(b => b.remove());
       for (const t of titles) {
         const b = document.createElement('button');
@@ -2614,7 +2549,7 @@
 
       renderStorefrontItems(grid, header, STEAM_TRENDING_DECK);   // curated first, so Home is never blank
 
-      if (!queueAuth()) return;   // without the queue password the call is a 401
+      if (!state.queueSecret) return;   // without the queue password the call is a 401
 
       try {
         const res = await fetch('/api/storefront?action=catalog', { signal: AbortSignal.timeout(20000) });
@@ -2765,7 +2700,7 @@
       }
 
       setGameHero([game.appId ? `${STEAM_APP_ART}${game.appId}/library_hero.jpg` : '', resolveGameArt(title, 'hero')], seq);
-      if (!queueAuth()) return;   // store details go through your DeckStream server
+      if (!state.queueSecret) return;   // store details go through your DeckStream server
 
       let appId = Number(game.appId) || 0;
       try {
@@ -2869,7 +2804,7 @@
       const note = document.getElementById('gpReleasesNote');
       if (seq !== gamePageSeq || box.dataset.loaded) return;
       box.dataset.loaded = 'loading';
-      if (!queueAuth()) {
+      if (!state.queueSecret) {
         box.innerHTML = `<div class="hint">Add your queue password in Settings to see your copies. <button class="btn btn-secondary btn-sm" onclick="closeGamePage(); switchTab('settings')">Open Settings</button></div>`;
         return;
       }
@@ -2995,27 +2930,9 @@
     function renderRecentSearches() {
       const box = document.getElementById('searchQuickTags');
       const recent = recentSearches();
-      if (!box || !recent.length || !box.querySelector('#quickTagLabel')) return;
-      // Keep the actual nodes so live suggestions retain their click handlers.
-      const suggestions = Array.from(box.childNodes);
+      if (!box || !recent.length) return;
       box.innerHTML = '<span class="quick-tag-label">Recent</span>' + recent.map(q =>
         `<button class="quick-chip" onclick="quickSearchGame(decodeURIComponent('${jsArg(q)}'))">${escapeHtml(q)}</button>`).join('');
-      const clear = document.createElement('button');
-      clear.type = 'button';
-      clear.className = 'quick-chip';
-      clear.textContent = 'Clear';
-      clear.setAttribute('aria-label', 'Clear recent searches');
-      clear.addEventListener('click', () => {
-        try {
-          localStorage.removeItem('deck_recent_searches');
-        } catch (_) {
-          showToast('Could not clear recent searches');
-          return;
-        }
-        box.replaceChildren(...suggestions);
-        box.querySelector('.quick-chip')?.focus();
-      });
-      box.appendChild(clear);
     }
 
     function normalizeGenres(data) {
@@ -3030,7 +2947,7 @@
     async function loadGenres(force) {
       const rows = document.getElementById('genreRows');
       if (!rows || (genresLoaded && !force)) return;
-      if (!queueAuth()) { document.getElementById('genreBrowse').style.display = 'none'; return; }
+      if (!state.queueSecret) { document.getElementById('genreBrowse').style.display = 'none'; return; }
       rows.innerHTML = Array.from({ length: 6 }, () => '<div class="genre-row skeleton" aria-hidden="true"></div>').join('');
       try {
         const res = await fetch('/api/storefront?action=genres', { signal: AbortSignal.timeout(20000) });
@@ -3086,7 +3003,7 @@
       const card = document.getElementById('searchResultsCard');
       const browse = document.getElementById('genreBrowse');
       if (card) card.style.display = idle ? 'none' : '';
-      if (browse) browse.style.display = idle && queueAuth() ? '' : 'none';
+      if (browse) browse.style.display = idle && state.queueSecret ? '' : 'none';
       if (idle && document.getElementById('tab-search')?.classList.contains('active')) loadGenres();   // only when Search is open
     }
 
@@ -3157,7 +3074,7 @@
     // The browser never talks to the storage server directly, so there are no CORS problems and no key in a URL.
     // ==========================================
     async function storageApi(path, opts = {}) {
-      if (!hasStorage()) throw new Error('Connect Remote Storage in Settings first.');
+      if (!state.storageKey) throw new Error('Connect Remote Storage in Settings first.');
       const cleanKey = state.storageKey.trim();
       const pClean = path.replace(/^\/+/, '');
       const candidates = [`/api/storage?p=${encodeURIComponent(pClean)}`];
@@ -3166,7 +3083,7 @@
       for (const url of candidates) {
         try {
           const reqHeaders = {
-            ...(cleanKey ? { 'Authorization': 'Bearer ' + cleanKey } : {}),
+            'Authorization': 'Bearer ' + cleanKey,
             ...(opts.headers || {})
           };
           if (state.queueSecret && url.startsWith('/api/')) {
@@ -3281,8 +3198,7 @@
     // end add box
 
     async function loadLibrary(bypassCache = true) {
-      if (!hasStorage()) {
-        state.libraryLoadFailed = false;
+      if (!state.storageKey) {
         document.getElementById('libraryListEmpty').style.display = 'block';
         document.getElementById('libraryListEmpty').innerHTML = 'Add your Remote Storage API key in <a href="javascript:void(0)" onclick="switchTab(\'settings\')" style="color:var(--accent);">Settings</a>.';
         return;
@@ -3295,7 +3211,7 @@
       if (!state.libraryItems || state.libraryItems.length === 0) {
         loader.style.display = 'block';
       }
-      if (!state.libraryLoadFailed) empty.style.display = 'none';
+      empty.style.display = 'none';
 
       try {
         const queryParam = bypassCache ? '?bypass_cache=true' : '';
@@ -3325,12 +3241,10 @@
         const pendingOptimistic = (state.libraryItems || []).filter(t => t._optimistic && !allItems.some(real => (real.name && real.name === t.name) || (real.hash && t.hash && real.hash.toUpperCase() === t.hash.toUpperCase())));
 
         state.libraryItems = [...pendingOptimistic, ...allItems];
-        state.libraryLoadFailed = false;
         filterLibrary();
         renderHomeLibrary();
         settleAddBox(state.libraryItems.length);
       } catch (err) {
-        state.libraryLoadFailed = true;
         loader.style.display = 'none';
         empty.style.display = 'block';
         empty.innerHTML = `Couldn't load your Remote Storage library: ${escapeHtml(err.message)}<br><button class="btn btn-sm btn-secondary" style="margin-top:10px;" onclick="loadLibrary(true)">Try again</button>`;
@@ -3518,25 +3432,11 @@
       if (summary) { const line = librarySummaryText(list || []); summary.textContent = line; summary.hidden = !line; }
 
       if (filtered.length === 0) {
-        // A failed request is not an empty library. Keep the retry action until loading succeeds.
-        if (hasStorage() && !state.libraryLoadFailed) {
-          if (!(state.libraryItems || []).length) {
-            empty.textContent = 'Your remote storage library is empty. Mount a game folder above or browse popular titles on Home.';
-          } else if (state.libraryQuery) {
-            empty.textContent = 'No games match your search and current filters. Clear the search or select All.';
-          } else if (state.libraryFilter === 'cached') {
-            empty.textContent = 'No games are ready. Select All to see the rest of your library.';
-          } else if (state.libraryFilter === 'downloading') {
-            empty.textContent = 'No games are still caching. Select All to see the rest of your library.';
-          } else {
-            empty.textContent = 'No games match the games-only filter. Select Showing games only to show everything.';
-          }
-        }
         empty.style.display = 'block';
         container.innerHTML = '';
         return;
       }
-      empty.style.display = state.libraryLoadFailed ? 'block' : 'none';
+      empty.style.display = 'none';
 
       if (libraryViewMode === 'covers') {
         container.className = 'library-covers';
@@ -3844,7 +3744,7 @@
 
       let serverError = false;
       try {
-        if (hasStorage() && !(state.libraryItems || []).length) await loadLibrary(true).catch(() => {});
+        if (state.storageKey && !(state.libraryItems || []).length) await loadLibrary(true).catch(() => {});
         const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
           headers: searchRequestHeaders()
         });
@@ -3994,7 +3894,7 @@
       }
       const label = document.getElementById('aiEngineLabel');
       if (label) {
-        label.textContent = state.geminiKey || state.saved.ai ? 'Gemini 2.5 Flash + your library' : 'Built-in answers + your library';
+        label.textContent = state.geminiKey ? 'Gemini 2.5 Flash + your library' : 'Built-in answers + your library';
       }
       const input = document.getElementById('aiInput');
       if (input) {
@@ -4091,11 +3991,6 @@
         }
 
         const data = await res.json();
-        // The key may be the site's own, so name the engine from the answer.
-        if (data.source === 'gemini') {
-          const engine = document.getElementById('aiEngineLabel');
-          if (engine) engine.textContent = 'Gemini 2.5 Flash + your library';
-        }
         const assistantBubble = document.createElement('div');
         assistantBubble.className = 'ai-msg ai-msg-assistant';
         let replyHtml = formatAiReply(data.reply || 'No response generated.');
@@ -4279,14 +4174,12 @@ function webdavFolderFor(libItem, plan) {
 
     async function fetchArtworkForModal(cleanName) {
       const artGrid = document.getElementById('modalArtGrid');
-      // Without a key here the site uses its own STEAMGRIDDB_API_KEY, if one is set.
-      const options = { headers: state.steamGridKey ? { authorization: state.steamGridKey } : {} };
+      if (!state.steamGridKey) {
+        artGrid.innerHTML = '<div style="grid-column: span 3; font-size:0.8rem; color:var(--text-muted); text-align:center;">Add a free SteamGridDB API key in Settings to fetch custom posters (or default artwork will be generated).</div>';
+        return;
+      }
       try {
-        const gameRes = await fetch(`/api/steamgrid?p=search/autocomplete/${encodeURIComponent(cleanName)}`, options);
-        if (gameRes.status === 401) {
-          artGrid.innerHTML = '<div style="grid-column: span 3; font-size:0.8rem; color:var(--text-muted); text-align:center;">Add a free SteamGridDB API key in Settings to fetch custom posters (or default artwork will be generated).</div>';
-          return;
-        }
+        const gameRes = await fetch(`/api/steamgrid?p=search/autocomplete/${encodeURIComponent(cleanName)}&key=${encodeURIComponent(state.steamGridKey)}`);
         const gameData = await gameRes.json();
 
         if (!gameData.success || !gameData.data || gameData.data.length === 0) {
@@ -4295,7 +4188,7 @@ function webdavFolderFor(libItem, plan) {
         }
 
         const gameId = gameData.data[0].id;
-        const gridsRes = await fetch(`/api/steamgrid?p=grids/game/${gameId}&dimensions=600x900`, options);
+        const gridsRes = await fetch(`/api/steamgrid?p=grids/game/${gameId}&dimensions=600x900&key=${encodeURIComponent(state.steamGridKey)}`);
         const gridsData = await gridsRes.json();
 
         if (gridsData.success && gridsData.data && gridsData.data.length > 0) {
@@ -4560,7 +4453,7 @@ function webdavFolderFor(libItem, plan) {
     }
     // `force` (a button the user pressed, or settings just saved) ignores the hidden/back-off rules, not the missing password.
     function pollDeckStatus(force) {
-      const plan = deckPollPlan(queueAuth(), force ? false : document.hidden, force ? 0 : Date.now(), force ? 0 : deckPollNextAt, force ? '' : deckPollRejected);
+      const plan = deckPollPlan(state.queueSecret, force ? false : document.hidden, force ? 0 : Date.now(), force ? 0 : deckPollNextAt, force ? '' : deckPollRejected);
       if (!plan.poll) {
         if (plan.reason === 'no-password') showDeckNeedsPassword();
         if (plan.reason === 'rejected') showDeckNeedsPassword('Queue password wrong');
@@ -4587,10 +4480,8 @@ function webdavFolderFor(libItem, plan) {
 
         const unauthorized = [qRes, sRes].some((r) => r.status === 'fulfilled' && r.value.status === 401);
         if (unauthorized) {   // wrong password: say so once, stop asking until it changes
-          const expired = !state.queueSecret;   // nothing typed, so the cookie ran out or the password changed
-          if (expired) { state.saved = { ...SIGNED_OUT }; showSaved(); updateSetupBanner(); }
-          deckPollRejected = queueAuth();
-          showDeckNeedsPassword(expired ? undefined : 'Queue password wrong');
+          deckPollRejected = state.queueSecret;
+          showDeckNeedsPassword('Queue password wrong');
           deckPollFailed();
           return;
         }
@@ -5410,21 +5301,21 @@ function webdavFolderFor(libItem, plan) {
       if (!box || !list) return;
       // [done, label when done, what to do] (deckSeen is unknown until the first status poll: no flash of the banner, no false "done")
       const items = [
-        [hasStorage(), 'Remote Storage API key added', 'Add your Remote Storage API key'],
-        [!!queueAuth(), 'Queue password added', 'Add your queue password (the one you gave the Deck installer)'],
+        [!!state.storageKey, 'Remote Storage API key added', 'Add your Remote Storage API key'],
+        [!!state.queueSecret, 'Queue password added', 'Add your queue password (the one you gave the Deck installer)'],
         [state.deckSeen === true, 'Steam Deck connected', 'Connect your Deck (run the install command once)'],
       ];
-      const done = hasStorage() && !!queueAuth() && state.deckSeen !== false;
+      const done = !!state.storageKey && !!state.queueSecret && state.deckSeen !== false;
       box.style.display = done ? 'none' : '';
       const doneCount = items.filter(([ok]) => ok).length;
       const t = document.getElementById('setupTitle'); if (t) t.textContent = `Finish setup · ${doneCount} of ${items.length} done`;
       const firstTodo = items.findIndex(([ok]) => !ok);
       list.innerHTML = '<ol class="setup-steps">' + items.map(([ok, doneLabel, todoLabel], i) => {
-        const checking = i === 2 && state.deckSeen === undefined && !ok && queueAuth();
+        const checking = i === 2 && state.deckSeen === undefined && !ok && state.queueSecret;
         const cls = ok ? 'done' : (i === firstTodo ? 'next' : '');
         return `<li class="${cls}">${escapeHtml(ok ? doneLabel : todoLabel)}${checking ? ' <span class="hint">(checking…)</span>' : ''}</li>`;
       }).join('') + '</ol>';
-      const keysMissing = !hasStorage() || !queueAuth();
+      const keysMissing = !state.storageKey || !state.queueSecret;
       const settingsBtn = document.getElementById('setupSettingsBtn'), checkBtn = document.getElementById('setupCheckBtn');
       if (settingsBtn) settingsBtn.className = 'btn btn-full btn-sm' + (keysMissing ? '' : ' btn-secondary');
       if (checkBtn) checkBtn.className = 'btn btn-full btn-sm' + (keysMissing ? ' btn-secondary' : '');
@@ -5475,7 +5366,7 @@ function webdavFolderFor(libItem, plan) {
       txt.textContent = `· ${w.text}`;
     }
     async function setWarmup(on) {
-      if (!queueAuth()) { showToast('Add your queue password in Settings first'); renderWarmup(state.deckData); return; }
+      if (!state.queueSecret) { showToast('Add your queue password in Settings first'); renderWarmup(state.deckData); return; }
       state.warmupSending = true;
       try {
         const res = await fetch(`/api/queue?device=${encodeURIComponent(state.deviceId)}`, {
@@ -5501,13 +5392,6 @@ function webdavFolderFor(libItem, plan) {
           body: JSON.stringify({ action: 'cancel', jobId: jobId || '' })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const reason = res.status === 401
-            ? 'The queue password is missing or wrong. Check Settings.'
-            : data?.error || `Server error (HTTP ${res.status}).`;
-          showToast(`Cannot cancel. ${reason}`);
-          return;
-        }
         showToast(data.message || 'Job cancelled');
         await pollDeckStatus();
       } catch (err) {
@@ -5558,22 +5442,20 @@ function webdavFolderFor(libItem, plan) {
       state.appPin = (document.getElementById('cfgAppPin')?.value || '').trim();
       state.geminiKey = (document.getElementById('cfgGeminiKey')?.value || '').trim();
 
-      // Keys and the queue password stay in memory only; removeItem clears copies older versions saved.
+      // Storage key and queue password stay in memory only; removeItem clears copies older versions saved.
       localStorage.setItem('deck_device_id', state.deviceId);
       localStorage.removeItem('storage_api_key');
-      localStorage.removeItem('steamgriddb_key');
+      localStorage.setItem('steamgriddb_key', state.steamGridKey);
       localStorage.setItem('deck_notify_topic', state.notifyTopic);
       localStorage.setItem('deck_app_pin', state.appPin);
       localStorage.removeItem('deck_queue_secret');
-      localStorage.removeItem('deck_gemini_key');
+      localStorage.setItem('deck_gemini_key', state.geminiKey);
 
       initSettings();
-      showSaved();
       updateSetupBanner();
-      signIn();
       showToast(opts.quiet ? 'Saved' : 'Settings saved');
       // Reload only what the change affects (auto-save runs on every field change).
-      if (!opts.quiet || before.storageKey !== state.storageKey) { if (hasStorage()) loadLibrary(true); }
+      if (!opts.quiet || before.storageKey !== state.storageKey) { if (state.storageKey) loadLibrary(true); }
       if (!opts.quiet || before.deviceId !== state.deviceId || before.queueSecret !== state.queueSecret) {
         pollDeckStatus(true);
         if (before.queueSecret !== state.queueSecret) loadSteamTopSellers();
@@ -5582,10 +5464,10 @@ function webdavFolderFor(libItem, plan) {
 
     async function testSteamGridConnection() {
       const key = (document.getElementById('cfgSteamGridKey')?.value || '').trim() || state.steamGridKey;
-      if (!key && !state.saved.art) return showToast('Please enter a SteamGridDB API key first');
+      if (!key) return showToast('Please enter a SteamGridDB API key first');
       showToast('Testing SteamGridDB key...');
       try {
-        const res = await fetch('/api/steamgrid?p=search/autocomplete/Cyberpunk', { headers: key ? { authorization: key } : {} });
+        const res = await fetch(`/api/steamgrid?p=search/autocomplete/Cyberpunk&key=${encodeURIComponent(key)}`);
         const data = await res.json().catch(() => null);
         if (res.ok && data && (data.success || Array.isArray(data.data))) {
           showToast('SteamGridDB key works');
@@ -5674,7 +5556,7 @@ function webdavFolderFor(libItem, plan) {
     }
 
     // Polling Loop & Init
-    window.addEventListener('DOMContentLoaded', async () => {
+    window.addEventListener('DOMContentLoaded', () => {
       initSettings();
       // Auto-save: the required fields used to be spread over two cards with one Save button far below them,
       // so a password typed in one card was lost unless the user scrolled down and tapped Save.
@@ -5684,13 +5566,10 @@ function webdavFolderFor(libItem, plan) {
       updateSetupBanner();
       checkPinOnStartup();
       if (!showIntro()) showWelcome();
-      await loadSession();   // before anything that needs the password or a key
-      showSaved();
-      updateSetupBanner();
       initDiscoverScreen();
       renderRecentSearches();
       showSearchIdle(true);
-      if (hasStorage()) loadLibrary(true);
+      if (state.storageKey) loadLibrary(true);
       pollDeckStatus();
       (function scheduleDeckPoll() {
         const active = document.querySelector('.tab-content.active');

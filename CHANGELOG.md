@@ -4,29 +4,11 @@ Notable changes to DeckStream.
 
 ## Unreleased
 
-- The phone app stays signed in for 30 days: enter the queue password and keys once, and reopening the app shows your library. Keys are held in an encrypted `HttpOnly` cookie, not in browser storage, and Settings has a **Sign out** button.
-
-- The phone app no longer saves SteamGridDB or Gemini keys in browser storage, and removes copies saved before. Set `STEAMGRIDDB_API_KEY` or `GEMINI_API_KEY` in Vercel to avoid retyping them.
-
-- The phone app can clear recent searches on this browser and bring back the Try suggestions.
-
-- Use `doctor.py --help` to list options without running checks. Unknown options now show usage and exit with code 2.
-
-- The reference storage server no longer exits on a malformed `/files/` URL or a failed file read (#74).
-
-- The reference storage server no longer exits on an unparsable request target or when an empty file is downloaded (#333).
-
 ### Added
 - `scripts/deck_ab.sh`, to compare cold starts of one game with different settings ([docs/AB_COLD_START.md](docs/AB_COLD_START.md)), and a launch-timing method ([docs/TIMING_A_LAUNCH.md](docs/TIMING_A_LAUNCH.md)). Ported from the predecessor runtime; the script is tested against a fake Deck home only, not on a Deck.
 
 ### Security
 - The storage key and queue password are no longer saved in browser storage in clear text. The app keeps them only in memory for the current page session (enter them again after reopening the app) and removes clear-text copies saved by older versions on load and on save.
-
-### Fixed
-- The launch-times popup reports request errors instead of empty history, and library search and filters distinguish no matches from a truly empty library without hiding loading errors or the Try again button (#137, #134).
-- The phone app now explains why a cancellation was refused instead of saying the job was cancelled (#136).
-- A missing or invalid `poll_interval_sec` now logs a warning and the daemon keeps polling with a 10-second base interval (#142).
-- Malformed Ludusavi API results no longer crash save backup or restore preview; unreadable entries are skipped (#143).
 
 ## 1.1.0
 

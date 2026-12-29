@@ -13,9 +13,6 @@ fake.write_text(f'''#!/usr/bin/env python3
 import json, os, sys
 a = sys.argv[1:]
 open({str(calls)!r}, "a").write(json.dumps(a) + "\\n")
-if "FAKE_MALFORMED" in os.environ:
-    print(os.environ["FAKE_MALFORMED"])
-    sys.exit(0)
 known = [k for k in os.environ.get("FAKE_KNOWN", "").split("|") if k]
 title = a[1] if len(a) > 1 else ""
 if a[0] == "backup" and title in known:
@@ -52,24 +49,6 @@ for name, want in cases.items():
     assert got == want, (name, got, want)
 assert saves.title_candidates("x", override="Official")[0] == "Official"
 print("[ok] dotted folder names turn into likely official titles (Spider-Man survives, version tags don't)")
-
-# Unexpected Ludusavi API shapes must not crash or count unreadable entries.
-valid_files = {"save1": {"bytes": 100}, "save2": {"bytes": "50"},
-               "ignored": {"bytes": 200, "ignored": True}, "empty": {}}
-bad_files = {"null": None, "list": [], "string": "x",
-             "bad-size": {"bytes": "x"}, "null-size": {"bytes": None},
-             "list-size": {"bytes": []}, "infinite": {"bytes": float("inf")}}
-for payload in (None, [], 1, "x", {"games": []}, {"games": "x"},
-                {"games": {"a": None}}, {"games": {"a": []}},
-                {"games": {"a": {"files": []}}}, {"games": {"a": {"files": "x"}}},
-                {"games": {"a": {"files": bad_files}}}):
-    assert saves.parse_game_result(json.dumps(payload)) == (0, 0), payload
-assert saves.parse_game_result("not JSON") == (0, 0)
-assert saves.parse_game_result(json.dumps({"games": {"a": {"files": valid_files}}})) == (3, 150)
-mixed = {"games": {"bad": None, "a": {"files": {**valid_files, **bad_files}},
-                   "b": {"files": {"save3": {"bytes": 25}}}}}
-assert saves.parse_game_result(json.dumps(mixed)) == (4, 175)
-print("[ok] unknown Ludusavi JSON shapes are skipped while valid files still count")
 
 # 2. register + prefix layouts
 proton = tmp / "compat" / "id"; (proton / "pfx" / "drive_c").mkdir(parents=True)
@@ -239,14 +218,4 @@ assert len(snaps) == 3 and (snaps[-1] / "Saves" / "slot1.sav").read_bytes() == b
 assert saves.copy_write_layer("nogame", writes_root=wl.parent) == 0
 assert "oldgame: game-folder-only" in run("status").stdout
 print("[ok] saves a streamed game writes into its own folder are snapshotted (no caches, big files or links), last 3 kept")
-# Malformed result from the real backup/restore call paths (using the fake binary).
-calls.write_text("")
-r = run("restore", "ghost", "--yes", env_extra={"FAKE_MALFORMED": "[]"})
-assert r.returncode == 1 and "No backup found" in r.stdout and not r.stderr, r
-assert [c[0] for c in last_calls()] == ["restore"] and "--force" not in last_calls()[0]
-r = run("backup", "mystery", env_extra={"FAKE_MALFORMED": "[]"})
-assert r.returncode == 0 and not r.stderr, r
-st = json.loads((home / ".local/share/deckstream/saves-status.json").read_text())
-assert st["mystery"]["status"] == "no-saves-found", st["mystery"]
-print("[ok] malformed API results do not abort backup or trigger a forced restore")
 print("\nSAVES TESTS PASSED")

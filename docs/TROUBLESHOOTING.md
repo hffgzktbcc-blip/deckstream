@@ -5,16 +5,13 @@ installer puts it at `~/.config/deckstream/doctor.py`. Run it on the Deck first 
 not work:
 
 ```bash
-python3 ~/.config/deckstream/doctor.py --help     # list options without running checks
 python3 ~/.config/deckstream/doctor.py            # full report
 python3 ~/.config/deckstream/doctor.py --brief    # only warnings and failures
 python3 ~/.config/deckstream/doctor.py --json     # machine-readable
 python3 ~/.config/deckstream/doctor.py --bundle   # also writes a shareable report
 ```
 
-An unknown option prints usage and exits with code 2 before any checks run.
-
-Each report line starts with a status:
+Each line starts with a status:
 
 | Icon | Status | Meaning |
 |---|---|---|
@@ -53,10 +50,6 @@ The checks run in this order.
 | ❌ DeckStream config: `... is missing or unreadable` | The file does not exist or is not valid JSON. | Run the DeckStream installer again. |
 | ❌ Server address | `server_url` is empty or is not `https://` (plain `http://` is only accepted for `127.0.0.1` / `localhost`). | Re-run the installer and give your own https DeckStream address. |
 | ❌ Queue password saved: `no` | `queue_secret` is empty. | Re-run the installer and enter the queue password. |
-
-If the daemon logs `Invalid poll_interval_sec` at startup, set `"poll_interval_sec": 10` in that file
-and restart the daemon. A missing or invalid setting uses 10 seconds. The daemon accepts whole
-seconds as a number or a string such as `"15"` and limits the base interval to 3 through 86,400 seconds.
 
 ## DNS (`check_dns`)
 
