@@ -1869,6 +1869,7 @@
       currentJobModal: null,
       selectedArtwork: null,
       libraryItems: [],
+      libraryLoadFailed: false,
       libraryFilter: 'all',
       currentSearchResults: [],
       queueSecret: (location.hostname === '127.0.0.1' || location.hostname === 'localhost' ? 'test-secret-123' : ''),
@@ -2282,6 +2283,8 @@
       const listEl = document.getElementById('launchHistoryList');
       const avgEl = document.getElementById('launchStatAvgTime');
       const countEl = document.getElementById('launchStatCount');
+      avgEl.textContent = '–';
+      countEl.textContent = '–';
       listEl.innerHTML = '<div style="text-align:center; padding:16px; color:var(--text-muted);"><span class="spin"></span> Loading…</div>';
 
       try {
@@ -2290,6 +2293,12 @@
           headers: { 'x-deckstream-secret': secret }
         });
         const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const message = res.status === 401
+            ? 'The queue password is missing or wrong. Check Settings.'
+            : (typeof data?.error === 'string' && data.error) || `Server error (HTTP ${res.status}).`;
+          throw new Error(message);
+        }
         const launches = (data && data.launches) || [];
 
         countEl.textContent = launches.length;
@@ -3220,6 +3229,7 @@
 
     async function loadLibrary(bypassCache = true) {
       if (!state.storageKey) {
+        state.libraryLoadFailed = false;
         document.getElementById('libraryListEmpty').style.display = 'block';
         document.getElementById('libraryListEmpty').innerHTML = 'Add your Remote Storage API key in <a href="javascript:void(0)" onclick="switchTab(\'settings\')" style="color:var(--accent);">Settings</a>.';
         return;
@@ -3232,7 +3242,7 @@
       if (!state.libraryItems || state.libraryItems.length === 0) {
         loader.style.display = 'block';
       }
-      empty.style.display = 'none';
+      if (!state.libraryLoadFailed) empty.style.display = 'none';
 
       try {
         const queryParam = bypassCache ? '?bypass_cache=true' : '';
@@ -3262,10 +3272,12 @@
         const pendingOptimistic = (state.libraryItems || []).filter(t => t._optimistic && !allItems.some(real => (real.name && real.name === t.name) || (real.hash && t.hash && real.hash.toUpperCase() === t.hash.toUpperCase())));
 
         state.libraryItems = [...pendingOptimistic, ...allItems];
+        state.libraryLoadFailed = false;
         filterLibrary();
         renderHomeLibrary();
         settleAddBox(state.libraryItems.length);
       } catch (err) {
+        state.libraryLoadFailed = true;
         loader.style.display = 'none';
         empty.style.display = 'block';
         empty.innerHTML = `Couldn't load your Remote Storage library: ${escapeHtml(err.message)}<br><button class="btn btn-sm btn-secondary" style="margin-top:10px;" onclick="loadLibrary(true)">Try again</button>`;
@@ -3453,11 +3465,25 @@
       if (summary) { const line = librarySummaryText(list || []); summary.textContent = line; summary.hidden = !line; }
 
       if (filtered.length === 0) {
+        // A failed request is not an empty library. Keep the retry action until loading succeeds.
+        if (state.storageKey && !state.libraryLoadFailed) {
+          if (!(state.libraryItems || []).length) {
+            empty.textContent = 'Your remote storage library is empty. Mount a game folder above or browse popular titles on Home.';
+          } else if (state.libraryQuery) {
+            empty.textContent = 'No games match your search and current filters. Clear the search or select All.';
+          } else if (state.libraryFilter === 'cached') {
+            empty.textContent = 'No games are ready. Select All to see the rest of your library.';
+          } else if (state.libraryFilter === 'downloading') {
+            empty.textContent = 'No games are still caching. Select All to see the rest of your library.';
+          } else {
+            empty.textContent = 'No games match the games-only filter. Select Showing games only to show everything.';
+          }
+        }
         empty.style.display = 'block';
         container.innerHTML = '';
         return;
       }
-      empty.style.display = 'none';
+      empty.style.display = state.libraryLoadFailed ? 'block' : 'none';
 
       if (libraryViewMode === 'covers') {
         container.className = 'library-covers';
