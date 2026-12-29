@@ -25,6 +25,7 @@ Object.defineProperties(libraryEmpty, {
 const state = {deviceId: 'deck-main', storageKey: 'mock-key', libraryItems: [], libraryFilter: 'all', gamesOnlyFilter: false};
 const page = vm.createContext({
   document: {getElementById: id => elements[id]}, state,
+  queueAuth: () => state.queueSecret || '', hasStorage: () => !!state.storageKey,
   renderStreamableShelf() {}, syncLibraryControls() {}, librarySummaryText: () => '',
   renderHomeLibrary() {}, settleAddBox() {},
   isItemCached: t => t.cached, isGameItem: t => t.game !== false,

@@ -136,8 +136,13 @@ Import this repo into Vercel (no build step) and set:
 | `STEAMGRIDDB_API_KEY`, `GEMINI_API_KEY` | optional: cover art, and Gemini answers in Deck AI. Set here, the phone needs neither key |
 | `VAPID_*` | optional: push notifications |
 
-Open the site on your phone, and in **Settings** enter the storage key and the queue password. They are kept
-only in memory for that visit and are not saved in browser storage, so enter them again each time you reopen the app.
+Open the site on your phone, and in **Settings** enter the storage key and the queue password. Once the password is
+accepted, the site keeps you signed in on that phone for 30 days: your keys go into an encrypted cookie that the page's
+scripts cannot read, and the queue password itself is not saved. Neither is written to browser storage.
+
+Anyone who can open that phone's browser can use the app until you tap **Sign out**. Signing out clears only the phone
+you are holding. To cut off a lost phone, change `DECKSTREAM_SECRET`, redeploy, and re-run the Deck installer with the
+new password; that signs out every phone.
 A SteamGridDB or Gemini key typed in **Settings** is kept the same way. To avoid retyping those two, set them in Vercel.
 If **Cancel** reports a missing or incorrect queue password, re-enter it in **Settings** and try again.
 The job may still be running.
@@ -198,7 +203,7 @@ see [the evidence limits](docs/LIMITS.md).
 ## Security
 
 - The Deck side runs as the normal `deck` user. No root.
-- The Deck keeps its keys in `~/.config/deckstream/` (mode 600). The phone app does not save keys or the queue password in browser storage.
+- The Deck keeps its keys in `~/.config/deckstream/` (mode 600). The phone app does not save keys or the queue password in browser storage; signing in keeps the keys in an encrypted `HttpOnly` cookie, which whoever controls `DECKSTREAM_SECRET` can decrypt.
 - The site relays only the four storage endpoints, behind the queue password; file links are only fetched from your storage host.
 - The installer checks every file against `daemon/manifest.json` (SHA-256).
 

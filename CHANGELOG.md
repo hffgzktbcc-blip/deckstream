@@ -4,6 +4,8 @@ Notable changes to DeckStream.
 
 ## Unreleased
 
+- The phone app stays signed in for 30 days: enter the queue password and keys once, and reopening the app shows your library. Keys are held in an encrypted `HttpOnly` cookie, not in browser storage, and Settings has a **Sign out** button.
+
 - The phone app no longer saves SteamGridDB or Gemini keys in browser storage, and removes copies saved before. Set `STEAMGRIDDB_API_KEY` or `GEMINI_API_KEY` in Vercel to avoid retyping them.
 
 - The phone app can clear recent searches on this browser and bring back the Try suggestions.

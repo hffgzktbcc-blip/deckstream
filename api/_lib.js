@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const dns = require('dns').promises;
 const net = require('net');
+const session = require('./_session');
 
 // Same-origin requests need no CORS. Set ALLOWED_ORIGINS (comma separated) only if a
 // different site must call these endpoints from a browser.
@@ -22,19 +23,33 @@ function applyCors(req, res, methods = 'GET, POST, OPTIONS') {
   return false;
 }
 
-// Constant-time check of the shared DECKSTREAM_SECRET. Returns true when the request may proceed;
-// otherwise it has already sent the error response.
+// Compares in fixed-size buffers, so the time taken says nothing about the password's length or contents.
+function sameSecret(given, secret) {
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(secret);
+  const size = Math.max(1024, b.length);
+  const pad = (x) => { const out = Buffer.alloc(size); x.copy(out); return out; };
+  return crypto.timingSafeEqual(pad(a), pad(b)) && a.length === b.length;
+}
+
+// Constant-time check of the shared DECKSTREAM_SECRET, or of the cookie the site set after that password
+// (api/_session.js); sets req.session when there is one. Returns true when the request may proceed;
+// otherwise it has already sent the error response. A password that is sent must be right.
 function requireSecret(req, res) {
   const secret = process.env.DECKSTREAM_SECRET || '';
   if (!secret) {
     res.status(503).json({ error: 'Disabled: set DECKSTREAM_SECRET in environment' });
     return false;
   }
-  // Hash both sides so length differences don't leak through timingSafeEqual.
-  const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
   const given = req.headers['x-deckstream-secret'] || '';
-  if (!crypto.timingSafeEqual(digest(given), digest(secret))) {
+  req.session = session.read(req);
+  if (given ? !sameSecret(given, secret) : !req.session) {
     res.status(401).json({ error: 'Queue password missing or wrong' });
+    return false;
+  }
+  // The cookie alone must not let another site change anything.
+  if (!given && !['GET', 'HEAD'].includes(req.method) && !session.sameOrigin(req)) {
+    res.status(403).json({ error: 'Send this from the app itself' });
     return false;
   }
   return true;

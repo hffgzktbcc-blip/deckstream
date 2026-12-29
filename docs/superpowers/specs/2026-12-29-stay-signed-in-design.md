@@ -1,6 +1,6 @@
 # Design: stay signed in on the phone
 
-Date: 29 December 2026. Status: waiting for the owner's approval.
+Date: 29 December 2026. Status: approved by the owner on 29 December 2026.
 
 ## Why
 
@@ -36,7 +36,7 @@ putting a key where page scripts can read it.
 
 - `__Host-deckstream`, with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, lasting 30 days.
 - Contents: the storage, SteamGridDB and Gemini keys and an expiry time, encrypted with AES-256-GCM
-  under a key derived from `DECKSTREAM_SECRET`. The queue password itself is not stored.
+  under a key derived from `DECKSTREAM_SECRET` (scrypt). The queue password itself is not stored.
 
 The same route answers "am I signed in, and which keys do you hold?" (yes or no for each, never the
 value), and clears the cookie on sign out.

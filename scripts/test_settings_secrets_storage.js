@@ -33,7 +33,7 @@ const localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 };
-const state = { deviceId: 'deck-main', storageKey: '', queueSecret: '' };
+const state = { deviceId: 'deck-main', storageKey: '', queueSecret: '', saved: {} };
 const calls = [];
 const context = vm.createContext({
   document: { getElementById: (id) => fields[id] || { value: '' } },
@@ -46,6 +46,9 @@ const context = vm.createContext({
   loadLibrary: () => calls.push('loadLibrary'),
   pollDeckStatus: () => calls.push('pollDeckStatus'),
   loadSteamTopSellers: () => calls.push('loadSteamTopSellers'),
+  showSaved: () => calls.push('showSaved'),
+  signIn: () => calls.push('signIn'),
+  hasStorage: () => !!state.storageKey,
 });
 vm.runInContext(html.slice(start, end), context);
 

@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
-  let token = String(req.headers['authorization'] || '');
+  let token = String(req.headers['authorization'] || req.session?.storageKey || '');
   if (token.startsWith('Bearer ')) token = token.slice(7).trim();
   if (!token) return res.status(400).json({ error: 'Storage credentials required in the Authorization header' });
 
