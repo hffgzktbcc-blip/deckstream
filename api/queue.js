@@ -37,7 +37,7 @@ async function resolveServerPlan(req, body, webdavPath) {
   if (Array.isArray(body.files)) {
     return cleanPlan(buildPlan({ name: body.name || webdavPath, files: body.files }));
   }
-  let token = String((req.headers && req.headers['authorization']) || body.storageKey || req.session?.storageKey || '').trim();
+  let token = String((req.headers && req.headers['authorization']) || body.storageKey || '').trim();
   if (token.startsWith('Bearer ')) token = token.slice(7).trim();
   if (!token || typeof fetch !== 'function') return null;
   const rawId = String(body.storageId ?? body.gameId ?? body.game_id ?? body.id ?? '').trim();
@@ -252,7 +252,7 @@ async function route(req, res, device, deviceId, ctx) {
 
     if (action === 'watch') {
       // Stream when ready (api/_watch.js): remember a Remote Storage game and check it now; an already-cached one goes at once.
-      let token = String((req.headers && req.headers['authorization']) || req.session?.storageKey || '').trim();
+      let token = String((req.headers && req.headers['authorization']) || '').trim();
       if (token.startsWith('Bearer ')) token = token.slice(7).trim();
       const added = addWatch(device, body, token);
       if (added.error) return res.status(400).json({ error: added.error });

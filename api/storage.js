@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
   const base = storageBase();
   if (!base) return res.status(503).json({ success: false, error: 'Set STORAGE_API_URL on the server (see docs/STORAGE_API.md)' });
 
-  let token = String(req.headers['authorization'] || req.session?.storageKey || '');
+  let token = String(req.headers['authorization'] || '');
   if (token.startsWith('Bearer ')) token = token.slice(7).trim();
 
   const rawPath = String(req.query.p || req.query.path || '').replace(/^\/+/, '');

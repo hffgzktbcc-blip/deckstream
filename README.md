@@ -7,7 +7,6 @@
   <img alt="Steam Deck" src="https://img.shields.io/badge/Steam%20Deck-SteamOS%203.5+-5ab0ff?labelColor=1c2027">
   <img alt="Storage" src="https://img.shields.io/badge/Storage-WebDAV-3fd6a4?labelColor=1c2027">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-blue?labelColor=1c2027">
-  <a href="https://github.com/hffgzktbcc-blip/deckstream/releases"><img alt="downloads" src="https://img.shields.io/github/downloads/hffgzktbcc-blip/deckstream/total"></a>
 </p>
 
 **DeckStream aims to let Steam Deck owners launch PC games they already own from their NAS or WebDAV storage without copying the whole game first.** The local launch path has automated checks, but a clean independent Steam Deck launch still needs to be reported.
@@ -64,9 +63,6 @@ DeckStream is one of four independent, open-source projects sharing an evidence-
 | **Site** | `index.html` (the phone app) and `api/*.js` on Vercel: library, search (your library plus Steam store titles), launch planner, and the Deck's job queue behind your password. |
 | **Deck daemon** | `daemon/`: a user systemd service that polls the queue, mounts games with **rclone**, adds a Steam shortcut, launches with **umu-launcher** + Proton, and backs up saves with **Ludusavi**. |
 | **Decky plugin** | `decky/`: the phone's status, queue, library and search in Gaming Mode's quick-access menu. |
-
-In the phone app, open **Search** and choose **Clear** at the end of the **Recent** row to
-remove recent searches from this browser. The **Try** suggestions return immediately.
 
 On the Deck:
 1. **rclone mount** of the game folder, read-only, with a local VFS cache.
@@ -133,19 +129,10 @@ Import this repo into Vercel (no build step) and set:
 | `STORAGE_API_URL` | your storage server's API, e.g. `https://games.example.com/v1/api` (must be reachable from Vercel) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | the queue's storage. Required on Vercel: without it each function instance has its own memory and jobs get lost |
 | `ALLOWED_DOWNLOAD_HOSTS` | optional extra https hosts for file links |
-| `STEAMGRIDDB_API_KEY`, `GEMINI_API_KEY` | optional: cover art, and Gemini answers in Deck AI. Set here, the phone needs neither key |
-| `VAPID_*` | optional: push notifications |
+| `STEAMGRIDDB_API_KEY`, `VAPID_*` | optional: cover art, push notifications |
 
-Open the site on your phone, and in **Settings** enter the storage key and the queue password. Once the password is
-accepted, the site keeps you signed in on that phone for 30 days: your keys go into an encrypted cookie that the page's
-scripts cannot read, and the queue password itself is not saved. Neither is written to browser storage.
-
-Anyone who can open that phone's browser can use the app until you tap **Sign out**. Signing out clears only the phone
-you are holding. To cut off a lost phone, change `DECKSTREAM_SECRET`, redeploy, and re-run the Deck installer with the
-new password; that signs out every phone.
-A SteamGridDB or Gemini key typed in **Settings** is kept the same way. To avoid retyping those two, set them in Vercel.
-If **Cancel** reports a missing or incorrect queue password, re-enter it in **Settings** and try again.
-The job may still be running.
+Open the site on your phone, and in **Settings** enter the storage key and the queue password. They are kept
+only in memory for that visit and are not saved in browser storage, so enter them again each time you reopen the app.
 
 ### 3. Steam Deck
 
@@ -164,7 +151,7 @@ with `https://YOUR-SITE/decky/DeckStream.zip`.
 | :--- | :--- |
 | Status | `systemctl --user status deckstream` |
 | Logs | `journalctl --user -u deckstream -f` |
-| Check the setup | `python3 ~/.config/deckstream/doctor.py` (`--help` lists options without running checks, `--bundle` writes a report with keys redacted). What each result means: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+| Check the setup | `python3 ~/.config/deckstream/doctor.py` (`--bundle` writes a report with keys redacted). What each result means: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 
 ---
 
@@ -203,7 +190,7 @@ see [the evidence limits](docs/LIMITS.md).
 ## Security
 
 - The Deck side runs as the normal `deck` user. No root.
-- The Deck keeps its keys in `~/.config/deckstream/` (mode 600). The phone app does not save keys or the queue password in browser storage; signing in keeps the keys in an encrypted `HttpOnly` cookie, which whoever controls `DECKSTREAM_SECRET` can decrypt.
+- Keys live in `~/.config/deckstream/storage.conf` (mode 600) and the browser's local storage.
 - The site relays only the four storage endpoints, behind the queue password; file links are only fetched from your storage host.
 - The installer checks every file against `daemon/manifest.json` (SHA-256).
 

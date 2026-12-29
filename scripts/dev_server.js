@@ -72,7 +72,6 @@ function start(opts = {}) {
             res.writeHead(200, {
               'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
               'cache-control': 'no-store',
-              'referrer-policy': 'no-referrer',
               'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'"
             });
             return res.end(fs.readFileSync(file));
@@ -80,11 +79,11 @@ function start(opts = {}) {
 
           const m = u.pathname.match(/^\/api\/([a-z0-9_-]+)$/);
           if (m && !m[1].startsWith('_') && fs.existsSync(path.join(ROOT, 'api', m[1] + '.js'))) {
-            // Default dev secret for seamless local usage (start({ signIn: false }) turns this off to test signing in)
-            if (opts.signIn !== false && !req.headers['x-deckstream-secret']) {
+            // Default dev secret for seamless local usage
+            if (!req.headers['x-deckstream-secret']) {
               req.headers['x-deckstream-secret'] = process.env.DECKSTREAM_SECRET;
             }
-            if (opts.signIn !== false && !req.headers['authorization']) {
+            if (!req.headers['authorization']) {
               req.headers['authorization'] = 'Bearer mock-storage-key';
             }
 

@@ -43,7 +43,6 @@ run_test "saves"            python3 scripts/test_saves.py
 run_test "proton_matcher"   python3 scripts/test_proton_matcher.py
 run_test "deck_mode"        python3 scripts/test_deck_mode.py
 run_test "daemon_parts"     python3 scripts/test_daemon_parts.py
-run_test "ds_steam"         python3 scripts/test_ds_steam.py
 run_test "ds_steam_executable" python3 scripts/test_ds_steam_executable.py
 run_test "language_fix"     python3 scripts/test_language_fix.py
 run_test "umu_gameid"       python3 scripts/test_umu_gameid.py
@@ -73,13 +72,8 @@ else
     echo "NOTE: decky dependencies not installed; skipped tsc --noEmit here (CI enforces it)"
 fi
 run_test "main_search_retry" node scripts/test_main_search_retry.js
-run_test "companion_empty_states" node scripts/test_companion_empty_states.js
 run_test "setup_clipboard" node scripts/test_setup_clipboard.js
-run_test "cancel_job"      node scripts/test_cancel_job.js
 run_test "settings_secrets" node scripts/test_settings_secrets_storage.js
-run_test "server_keys"      node scripts/test_server_keys.js
-run_test "session"          node scripts/test_session.js
-run_test "stay_signed_in"  node scripts/test_stay_signed_in.js
 run_test "app_e2e"          node scripts/test_e2e_app.js
 
 if [ $FAILED -eq 0 ]; then
