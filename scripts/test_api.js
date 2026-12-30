@@ -278,6 +278,29 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
     global.fetch = originalFetch;
   }
 
+  // A malformed heartbeat game row must not discard the valid rows or the update.
+  const status = api('status.js');
+  const device = { device: 'status-game-rows-test' };
+  const heartbeat = await call(status, {
+    method: 'POST', query: device, body: {
+      games: [null, 5, 'x', [], { slug: 'ok', name: 'OK' }],
+      battery_pct: 80,
+    },
+  });
+  assert.strictEqual(heartbeat.code, 200, 'mixed game rows should be accepted');
+  assert.strictEqual(heartbeat.body.saved, true);
+  const savedStatus = await call(status, { query: device });
+  assert.strictEqual(savedStatus.code, 200);
+  assert.strictEqual(savedStatus.body.battery_pct, 80);
+  assert.deepStrictEqual(savedStatus.body.games, [
+    { slug: 'ok', name: 'OK', cache_gb: 0, profile_gb: 0, warm: false, warmed_at: 0, control_eta_min: 0 },
+  ]);
+  const invalidRows = await call(status, {
+    method: 'POST', query: device, body: { games: [null, false, [], 'x'] },
+  });
+  assert.strictEqual(invalidRows.code, 200);
+  assert.deepStrictEqual((await call(status, { query: device })).body.games, []);
+
   // Status relative timestamp helper (api/status.js timeAgo): boundaries from missing/future to days.
   const { timeAgo } = api('status.js');
   const now = Date.now();

@@ -110,7 +110,7 @@ module.exports = async (req, res) => {
           started: Number(body.warming.started) || 0,
           eta_s: Number(body.warming.eta_s) || 0
         } : null,
-        games: Array.isArray(body.games) ? body.games.slice(0, 50).map(g => ({
+        games: Array.isArray(body.games) ? body.games.slice(0, 50).filter(g => g && typeof g === 'object' && !Array.isArray(g)).map(g => ({
           slug: String(g.slug || '').trim().slice(0, 100),
           name: String(g.name || '').trim().slice(0, 120),
           cache_gb: Number(g.cache_gb) || 0,
