@@ -232,6 +232,52 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
   assert.strictEqual(cleanTitle('Death Stranding Directors Cut Enhanced'), 'Death Stranding');
   assert.strictEqual(cleanTitle(''), '');
 
+  // Invalid ProtonDB query values must never reach the upstream API.
+  const protondb = api('protondb.js');
+  const originalFetch = global.fetch;
+  const protonRequests = [];
+  let steamResultId = 'invalid';
+  global.fetch = async (url) => {
+    protonRequests.push(String(url));
+    if (String(url).startsWith('https://store.steampowered.com/')) {
+      return { ok: true, json: async () => ({ items: [{ id: steamResultId }] }) };
+    }
+    return { ok: true, json: async () => ({ tier: 'gold', total: 4 }) };
+  };
+  try {
+    for (const query of [
+      { appid: '../x' }, { appid: 'abc' }, { appid: '1/../..' },
+      { appid: '0' }, { appid: '000' }, { appid: '-1' }, { appid: '1e2' },
+      { appid: '12345678901' }, { appid: ['123', '456'] },
+      { appid: ['123'] }, { appId: 'abc' },
+      { title: ['a', 'b'] }, { q: ['a', 'b'] },
+    ]) {
+      const invalid = await call(protondb, { query });
+      assert.strictEqual(invalid.code, 400, JSON.stringify(query));
+      assert.strictEqual(protonRequests.length, 0, 'invalid input cannot fetch upstream');
+    }
+    // A bad Steam result must never reach ProtonDB or poison a retry for the same title.
+    const missing = await call(protondb, { query: { title: 'Regression Game' } });
+    assert.strictEqual(missing.code, 200);
+    assert.strictEqual(missing.body.found, false);
+    assert.strictEqual(protonRequests.length, 1);
+    assert.strictEqual(new URL(protonRequests[0]).hostname, 'store.steampowered.com');
+    steamResultId = 12347;
+    for (const [query, id] of [
+      [{ appid: '12345' }, '12345'], [{ appId: '12346' }, '12346'],
+      [{ title: 'Regression Game' }, '12347'],
+    ]) {
+      const valid = await call(protondb, { query });
+      assert.strictEqual(valid.code, 200);
+      assert.strictEqual(valid.body.appId, id);
+      assert.strictEqual(valid.body.tier, 'gold');
+      assert.strictEqual(valid.body.url, `https://www.protondb.com/app/${id}`);
+      assert.strictEqual(protonRequests.at(-1), `https://www.protondb.com/api/v1/reports/summaries/${id}.json`);
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
+
   // Status relative timestamp helper (api/status.js timeAgo): boundaries from missing/future to days.
   const { timeAgo } = api('status.js');
   const now = Date.now();

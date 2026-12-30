@@ -13,12 +13,25 @@ function cleanTitle(title) {
     .trim();
 }
 
+function validAppId(value) {
+  return (typeof value === 'string' || typeof value === 'number') &&
+    /^\d{1,10}$/.test(String(value)) && Number(value) > 0;
+}
+
 module.exports = async (req, res) => {
   if (applyCors(req, res, 'GET, OPTIONS')) return;
   if (!requireSecret(req, res)) return;
 
-  let appId = req.query.appid || req.query.appId || '';
-  const title = (req.query.title || req.query.q || '').trim();
+  const requestedAppId = req.query.appid ?? req.query.appId ?? '';
+  const requestedTitle = req.query.title ?? req.query.q ?? '';
+  if (requestedAppId !== '' && !validAppId(requestedAppId)) {
+    return res.status(400).json({ error: 'Steam app ID must be a positive integer (up to 10 digits).' });
+  }
+  if (typeof requestedTitle !== 'string') {
+    return res.status(400).json({ error: 'Title must be a single string.' });
+  }
+  let appId = String(requestedAppId);
+  const title = requestedTitle.trim();
 
   if (!appId && !title) {
     return res.status(400).json({ error: 'Either "appid" or "title" parameter is required.' });
@@ -42,7 +55,7 @@ module.exports = async (req, res) => {
         });
         if (steamRes.ok) {
           const steamData = await steamRes.json();
-          if (steamData.items && steamData.items.length > 0) {
+          if (steamData.items && validAppId(steamData.items[0]?.id)) {
             appId = String(steamData.items[0].id);
             CACHE.set(`steam:${cleanGameTitle.toLowerCase()}`, { appId, expires: Date.now() + CACHE_TTL });
           }

@@ -23,6 +23,7 @@ Notable changes to DeckStream.
 - The storage key and queue password are no longer saved in browser storage in clear text. The app keeps them only in memory for the current page session (enter them again after reopening the app) and removes clear-text copies saved by older versions on load and on save.
 
 ### Fixed
+- The ProtonDB relay rejects malformed Steam app IDs and repeated title parameters with a clear input error (#72).
 - The launch-times popup reports request errors instead of empty history, and library search and filters distinguish no matches from a truly empty library without hiding loading errors or the Try again button (#137, #134).
 - The phone app now explains why a cancellation was refused instead of saying the job was cancelled (#136).
 - A missing or invalid `poll_interval_sec` now logs a warning and the daemon keeps polling with a 10-second base interval (#142).
