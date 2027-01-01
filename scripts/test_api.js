@@ -278,6 +278,38 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
     global.fetch = originalFetch;
   }
 
+  // Artwork paths are checked before forwarding. Keep valid search terms encoded.
+  delete process.env.STEAMGRIDDB_API_KEY;
+  const steamgrid = api('steamgrid.js');
+  const artHeaders = { authorization: 'test' };
+  const artRequests = [];
+  global.fetch = async (url) => {
+    artRequests.push(url);
+    return new Response(JSON.stringify({ data: [] }));
+  };
+  try {
+    assert.strictEqual((await call(steamgrid, { headers: artHeaders })).code, 400);
+    for (const p of [
+      '', 'bad?path', 'grids/../game', 'grids/./game', 'grids/%2e%2e/game',
+      'grids/%2E/game', 'grids/.%2e/game', 'grids/game%2F1', 'grids/game%5c1', 'grids/%',
+    ]) {
+      const rejected = await call(steamgrid, { query: { p }, headers: artHeaders });
+      assert.strictEqual(rejected.code, 400, p || 'missing path');
+      assert.match(rejected.body.error, /SteamGridDB path/);
+    }
+    const missingKey = await call(steamgrid, { query: { p: 'grids/game/1' } });
+    assert.strictEqual(missingKey.code, 401);
+    assert.strictEqual(artRequests.length, 0, 'rejected requests stay local');
+
+    const search = 'search/autocomplete/Dr.%20Example';
+    const artwork = await call(steamgrid, { query: { path: search }, headers: artHeaders });
+    assert.strictEqual(artwork.code, 200);
+    assert.deepStrictEqual(artwork.body, { data: [] });
+    assert.deepStrictEqual(artRequests, [`https://www.steamgriddb.com/api/v2/${search}`]);
+  } finally {
+    global.fetch = originalFetch;
+  }
+
   // A malformed heartbeat game row must not discard the valid rows or the update.
   const status = api('status.js');
   const device = { device: 'status-game-rows-test' };
@@ -316,5 +348,5 @@ const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(sr
 
   srv.close();
   fs.rmSync(dir, { recursive: true, force: true });
-  console.log('[ok] api: storefront text, storage relay allowlist/503/401, storage server (signed links, Range, traversal, mount), download hosts, search, plan, profile, protondb, status');
+  console.log('[ok] api: storefront text, storage relay allowlist/503/401, storage server (signed links, Range, traversal, mount), download hosts, search, plan, profile, protondb, steamgrid, status');
 })().catch((e) => { console.error(e); process.exit(1); });
