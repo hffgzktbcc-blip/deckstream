@@ -23,6 +23,7 @@ Notable changes to DeckStream.
 - The storage key and queue password are no longer saved in browser storage in clear text. The app keeps them only in memory for the current page session (enter them again after reopening the app) and removes clear-text copies saved by older versions on load and on save.
 
 ### Fixed
+- The SteamGridDB artwork relay rejects dot segments, encoded separators and malformed percent encoding. The companion app preserves literal percent signs in game titles (#75).
 - The ProtonDB relay rejects malformed Steam app IDs and repeated title parameters with a clear input error (#72).
 - Deck status updates ignore malformed game rows instead of losing the entire heartbeat (#73).
 - The launch-times popup reports request errors instead of empty history, and library search and filters distinguish no matches from a truly empty library without hiding loading errors or the Try again button (#137, #134).

@@ -64,6 +64,11 @@ const res = () => {
   assert.doesNotMatch(calls[1][0], /phone-art-key/);
   assert.equal(calls[1][1].authorization, 'phone-art-key');
 
+  // The query parser and the artwork service each decode once.
+  await page.fetchArtworkForModal('100% Fun');
+  const artPath = new URL(calls.at(-1)[0], 'https://deck.test').searchParams.get('p');
+  assert.equal(decodeURIComponent(artPath), 'search/autocomplete/100% Fun');
+
   // No key anywhere: keep the hint.
   status = 401;
   page.state.steamGridKey = '';

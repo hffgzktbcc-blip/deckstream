@@ -3,6 +3,15 @@ const { applyCors, requireSecret } = require('./_lib');
 const SGDB_API = 'https://www.steamgriddb.com/api/v2';
 const DEFAULT_KEY = process.env.STEAMGRIDDB_API_KEY || '';
 
+function validSegment(segment) {
+  try {
+    const decoded = decodeURIComponent(segment);
+    return decoded !== '.' && decoded !== '..' && !decoded.includes('/') && !decoded.includes('\\');
+  } catch {
+    return false; // Malformed percent encoding.
+  }
+}
+
 module.exports = async (req, res) => {
   if (applyCors(req, res, 'GET, OPTIONS')) return;
   if (!requireSecret(req, res)) return;
@@ -10,7 +19,7 @@ module.exports = async (req, res) => {
   const apiKey = req.headers['authorization'] || req.query.key || req.session?.steamGridKey || DEFAULT_KEY;
   const path = String(req.query.p || req.query.path || '').replace(/^\/+/, '');
 
-  if (path && (!/^[A-Za-z0-9_%\/. ,-]{1,200}$/.test(path) || path.split('/').some(p => p === '..'))) {
+  if (path && (!/^[A-Za-z0-9_%\/. ,-]{1,200}$/.test(path) || !path.split('/').every(validSegment))) {
     return res.status(400).json({ error: 'Invalid SteamGridDB path' });
   }
 
